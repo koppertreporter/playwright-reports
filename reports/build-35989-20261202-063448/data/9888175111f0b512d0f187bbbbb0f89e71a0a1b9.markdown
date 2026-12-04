@@ -1,0 +1,291 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17664 - [Cancellation] zero cannot be entered during order editing when adding a new product
+- Location: playwright/specs/orders.spec.ts:1159:7
+
+# Error details
+
+```
+Error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 2
+Received:   2
+
+Call Log:
+- Timeout 10000ms exceeded while waiting on the predicate
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeELEKCfT
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeELEKCfT!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1080 | 
+  1081 |   test(`TC:17312 - [Cancellation] zero cannot be entered for order creation (basic validation)`, async ({ page }) => {
+  1082 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1083 |     userIdsToDelete.push(user.userId);
+  1084 | 
+  1085 |     await page.goto(urls.orderList);
+  1086 |     await ordersPage.openCreateOrderForm(orders, page);
+  1087 | 
+  1088 |     await orders.addProductButton.click();
+  1089 |     await expect(orders.productModal).toBeVisible();
+  1090 | 
+  1091 |     const firstProduct = orders.productModalFirstProductLabel;
+  1092 |     await firstProduct.click();
+  1093 |     await orders.productAddButton.click();
+  1094 |     await orders.productModal.waitFor({ state: 'hidden' });
+  1095 | 
+  1096 |     await expect(orders.textInputsNoPlaceholder.first()).toBeVisible();
+  1097 |     await orders.textInputsNoPlaceholder.first().fill('0');
+  1098 |     await orders.textInputsNoPlaceholder.first().blur();
+  1099 | 
+  1100 |     await expect(orders.createOrderSubmitButton).toBeDisabled();
+  1101 | 
+  1102 |     await orders.textInputsNoPlaceholder.first().fill('1');
+  1103 |     await orders.textInputsNoPlaceholder.first().blur();
+  1104 |   });
+  1105 | 
+  1106 |   test(`TC:17367 - [Cancellation] Check if order with one product is NOT deleted from Order list when removing on Order details`, async ({
+  1107 |     page,
+  1108 |   }) => {
+  1109 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1110 |     userIdsToDelete.push(user.userId);
+  1111 | 
+  1112 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1113 |     await ordersPage.findOrderInList(page, orderData);
+  1114 | 
+  1115 |     await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 20000 });
+  1116 | 
+  1117 |     const orderNumberText = ((await orders.orderNumberValue.textContent()) || '').trim();
+  1118 |     expect(orderNumberText).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  1119 | 
+  1120 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1121 | 
+  1122 |     const product1 = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1123 | 
+  1124 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '');
+  1125 | 
+  1126 |     await orders.cancelButton.click();
+  1127 |     await ordersPage.handleDiscardModal(page, orders);
+  1128 | 
+  1129 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1130 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '');
+  1131 |     await orders.saveButton.click();
+  1132 |     await expect(orders.deletingQuantitiesModal).toBeVisible({ timeout: 10000 });
+  1133 | 
+  1134 |     await orders.deletingQuantitiesCancelButton.click();
+  1135 |     await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  1136 | 
+  1137 |     await orders.saveButton.click();
+  1138 |     await expect(orders.deletingQuantitiesModal).toBeVisible({ timeout: 10000 });
+  1139 |     await orders.deletingQuantitiesConfirmButton.click();
+  1140 |     await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  1141 | 
+  1142 |     await expect(orders.successMessage).toBeVisible({ timeout: 20000 });
+  1143 | 
+  1144 |     await orders.orderLogButton.click();
+  1145 |     await ordersPage.ensureOrderLogOpened(orders, page, { timeoutMs: 30000, attempts: 3 });
+  1146 | 
+  1147 |     await expect(page.getByText(getShortProductName(product1)).first()).toBeVisible({ timeout: 20000 });
+  1148 | 
+  1149 |     // The subject of the TC: removing a line must not take the order with it. The planner is not the
+  1150 |     // place to check that - a product only holds a planner row while something references it, so once
+  1151 |     // its quantity is gone the row legitimately disappears unless the location's matrix happens to
+  1152 |     // carry that product for other reasons. Assert on the order list, which is what the TC names.
+  1153 |     await expect(
+  1154 |       await ordersPage.showOrderInList(page, orderData),
+  1155 |       `Order ${orderData.orderReference} must still be listed after its product line was removed`,
+  1156 |     ).toBeVisible({ timeout: 30000 });
+  1157 |   });
+  1158 | 
+  1159 |   test(`TC:17664 - [Cancellation] zero cannot be entered during order editing when adding a new product`, async ({
+  1160 |     page,
+  1161 |   }) => {
+  1162 |     test.slow(); // F&O sync polling (findOrderInList) plus edit/save/log waits routinely exceed default 5min budget
+  1163 | 
+  1164 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1165 |     userIdsToDelete.push(user.userId);
+  1166 | 
+  1167 |     await page.goto(urls.orderList);
+  1168 | 
+  1169 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1170 |     await ordersPage.findOrderInList(page, orderData);
+  1171 | 
+  1172 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1173 | 
+  1174 |     const product1 = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1175 | 
+  1176 |     const prevCount = await orders.productQtyInputs.count();
+  1177 |     await ordersPage.openAddProductModal(orders);
+  1178 |     const newProduct = await ordersPage.addAnyProductFromModal(orders, page);
+  1179 | 
+> 1180 |     await expect.poll(async () => await orders.productQtyInputs.count(), { timeout: 10000 }).toBeGreaterThan(prevCount);
+       |                                                                                              ^ Error: expect(received).toBeGreaterThan(expected)
+  1181 | 
+  1182 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, newProduct, '0');
+  1183 |     await ordersPage.expectZeroRejectedOrTriggersDeletion(orders, page, newProduct);
+  1184 | 
+  1185 |     await ordersPage.deleteProductLineByName(orders, page, product1);
+  1186 | 
+  1187 |     await ordersPage.openAddProductModal(orders);
+  1188 |     await ordersPage.addProductFromModalByName(orders, page, product1);
+  1189 | 
+  1190 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '0');
+  1191 |     await ordersPage.expectZeroRejectedOrTriggersDeletion(orders, page, product1);
+  1192 | 
+  1193 |     await ordersPage.clickSaveIfEnabledAndHandleModals(orders, page);
+  1194 |     await orders.orderLogButton.click();
+  1195 |     await ordersPage.ensureOrderLogOpened(orders, page, { timeoutMs: 30000, attempts: 3 });
+  1196 |   });
+  1197 | 
+  1198 |   test(`TC:17678 - [Product image] product images are displayed in the 'Add product' modal`, async ({ page }) => {
+  1199 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1200 |     userIdsToDelete.push(user.userId);
+  1201 | 
+  1202 |     await page.goto(urls.orderList);
+  1203 |     await expect(orders.createOrderButton).toBeVisible({ timeout: 20000 });
+  1204 | 
+  1205 |     const { flat: productsFlat } = await ordersPage.openCreateOrderAndOpenAddProductModalWithProductsResponse(
+  1206 |       orders,
+  1207 |       page,
+  1208 |     );
+  1209 |     const { oneImageSrc } = await ordersPage.verifyAddProductModalHasAtLeastOneVisual(orders, page, { scanN: 30 });
+  1210 | 
+  1211 |     await ordersPage.verifyApiNoImageProductShowsPlaceholderInModal(orders, page, productsFlat);
+  1212 | 
+  1213 |     await ordersPage.softCheckImageUrlReachable(page, oneImageSrc);
+  1214 | 
+  1215 |     await ordersPage.closeAddProductModal(orders);
+  1216 |   });
+  1217 | 
+  1218 |   test(`TC:17700 - [Extra data on list] verify order info in Orders list overview`, async ({ page }) => {
+  1219 |     // Steps 4 and 6 are about the Amount and Status columns, so prices have to be visible for the
+  1220 |     // case to be testable at all.
+  1221 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav, undefined, {
+  1222 |       enablePriceVisibility: true,
+  1223 |     });
+  1224 |     userIdsToDelete.push(user.userId);
+  1225 | 
+  1226 |     await page.goto(urls.orderList);
+  1227 | 
+  1228 |     await ordersPage.verifyOrdersTableStructure(orders, page);
+  1229 | 
+  1230 |     await ordersPage.verifyOrdersListOverviewInfo(orders, page, { scanMaxRows: 25 });
+  1231 |   });
+  1232 | 
+  1233 |   test(`TC:17840 - [Order Status & amount] verify status and amount in Order details`, async ({ page }) => {
+  1234 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav, undefined, {
+  1235 |       enablePriceVisibility: true,
+  1236 |     });
+  1237 |     userIdsToDelete.push(user.userId);
+  1238 | 
+  1239 |     // Self-seed an order so the list is not empty, then wait for F&O sync into the list.
+  1240 |     const seededOrder = await ordersPage.createOrderWithUniqueData(orders, page);
+  1241 |     await ordersPage.findOrderInList(page, seededOrder);
+  1242 | 
+  1243 |     await page.goto(urls.orderList);
+  1244 |     await expect(orders.orderRows.first()).toBeVisible({ timeout: 20000 });
+  1245 | 
+  1246 |     await ordersPage.verifyStatusAndAmountForFirstNOrders(orders, page, { maxToCheck: 3 });
+  1247 | 
+  1248 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1249 |     await ordersPage.findOrderInList(page, orderData);
+  1250 | 
+  1251 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1252 | 
+  1253 |     const product = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1254 | 
+  1255 |     const current = await ordersPage.captureQuantityByProductName(orders, page, product);
+  1256 |     const next = current && current !== '1' ? '1' : '2';
+  1257 | 
+  1258 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product, next);
+  1259 | 
+  1260 |     await orders.saveButton.click();
+  1261 |     await ordersPage.confirmDeletingQuantitiesModalIfPresent(orders, page, 15000);
+  1262 |     await ordersPage.confirmDeletionOrLeaveGuardIfPresent(orders, page);
+  1263 |     await expect(orders.successMessage).toBeVisible({ timeout: 30000 });
+  1264 |   });
+  1265 | 
+  1266 |   test(`TC:18567 - [DeletedUser] Verify that order creator/editor username is still visible after user deletion`, async ({
+  1267 |     page,
+  1268 |   }) => {
+  1269 |     test.slow(); // This test is slower due to user deletion and order log operations
+  1270 |     // Runs on the default ordering enterprise. On AGROCENTRO (443c71b5) the app bounces a freshly
+  1271 |     // created user away from the order it just placed, and its order list - sorted by delivery date
+  1272 |     // with no search - cannot be scrolled back to that order, so the case was never reachable there.
+  1273 |     const enterpriseId = ENTERPRISE_WITH_PAST_DEADLINE_ORDERS;
+  1274 | 
+  1275 |     const user1 = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav, enterpriseId);
+  1276 |     const user1Name = user1.name;
+  1277 |     const user1Id = user1.userId;
+  1278 | 
+  1279 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1280 |     await ordersPage.openCreatedOrder(orders, page, orderData);
+```

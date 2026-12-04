@@ -1,0 +1,296 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: visitReports_drafts.spec.ts >> Draft Visit Reports >> TC:22201 - Verify that validation errors are shown on 'Save as draft' and 'Create visit report' actions
+- Location: playwright/specs/visitReports_drafts.spec.ts:324:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ hasText: 'Validation Test Draft - xUERdoWX' }).filter({ hasText: /Draft/i }).first()
+Expected: visible
+Timeout: 40000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 40000ms
+  - waiting for locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ hasText: 'Validation Test Draft - xUERdoWX' }).filter({ hasText: /Draft/i }).first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Overview":
+    - link "Overview":
+      - /url: /apps/overview
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+  - menuitem "Admin":
+    - link "Admin":
+      - /url: /apps/admin
+- text: AGROCENTRO ABONOS VELEZ S.L.
+- img "user"
+- text: Playwright DudeBsdKzDS
+- complementary:
+  - menu:
+    - menuitem "swap Side Effects":
+      - img "swap"
+      - link "Side Effects":
+        - /url: /apps/protect/side-effects
+    - menuitem "Visit reports":
+      - img
+      - link "Visit reports":
+        - /url: /apps/protect/visit-reports
+    - menuitem "search Solution finder":
+      - img "search"
+      - link "Solution finder":
+        - /url: /apps/protect/solution-finder
+  - menu:
+    - menuitem "Info center":
+      - img
+      - link "Info center":
+        - /url: https://koppertone.productfruits.help/en
+        - text: Info center
+        - img
+  - img "left"
+- main:
+  - heading "Visit reports" [level=2]
+  - button "+ Visit report":
+    - link "+ Visit report":
+      - /url: /apps/protect/visit-reports/new
+  - separator
+  - text: Locations 10/10 selected
+  - combobox
+  - textbox "Search..."
+  - img
+  - separator
+  - img "empty"
+  - heading "No visit reports found" [level=4]
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  139 |     await page.goto(urls.visitReports);
+  140 |     await page.waitForLoadState('domcontentloaded');
+  141 | 
+  142 |     const draftItems = await visitReports.draftBadges.count();
+  143 |     expect(draftItems).toBe(0);
+  144 | 
+  145 |     const visitReportTitle = 'Draft VR Test - ' + generateRandomString(8);
+  146 |     await createDraftVRThroughUI(page, visitReportTitle);
+  147 | 
+  148 |     await page.goto(urls.visitReports);
+  149 |     await page.waitForLoadState('domcontentloaded');
+  150 | 
+  151 |     await expect(visitReports.draftVisitReportItem(visitReportTitle)).toBeVisible();
+  152 | 
+  153 |     for (let i = 0; i < 5; i++) {
+  154 |       const draftTitle = `Draft Limit Test ${i + 1} - ` + generateRandomString(6);
+  155 |       await createDraftVRThroughUI(page, draftTitle);
+  156 |     }
+  157 | 
+  158 |     await visitReports.addVisitReportButton.click();
+  159 |     await expect(visitReports.formContainer).toBeVisible();
+  160 | 
+  161 |     await selectYesterdayDate(page);
+  162 | 
+  163 |     await visitReports.locationDropdown.click();
+  164 |     await visitReports.locationOptions.first().click();
+  165 |     await page.waitForTimeout(500);
+  166 | 
+  167 |     await visitReports.titleField.fill('Cancel Test VR - ' + generateRandomString(6));
+  168 | 
+  169 |     await visitReports.cancelButton.click();
+  170 | 
+  171 |     await expect(visitReports.leaveGuardModal.modal).toBeVisible();
+  172 | 
+  173 |     await visitReports.leaveGuardModal.discardButton.click();
+  174 | 
+  175 |     await page.waitForURL(/visit-reports$/, { timeout: 5000 });
+  176 |     expect(page.url()).toContain(urls.visitReports);
+  177 |   };
+  178 | 
+  179 |   test(`TC:21491 - Check that VR draft creation, saving, and cancellation works correctly`, scenarioTC21491);
+  180 |   test(`TC:22211 - Check that VR draft creation, saving, and cancellation works correctly`, scenarioTC21491);
+  181 |   test(`TC:22486 - Check that VR draft creation, saving, and cancellation works correctly`, scenarioTC21491);
+  182 | 
+  183 |   // Azure DevOps re-created this case under id TC:22201 with identical
+  184 |   // steps. Each id needs its own reported result, so they share one scenario body.
+  185 |   const scenarioTC21412 = async ({ page }) => {
+  186 |     const user = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  187 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, user.userId);
+  188 |     userIdsToDelete.push(user.userId);
+  189 | 
+  190 |     await restoreSession(page, user.refreshToken);
+  191 | 
+  192 |     const draftTitle = 'Validation Test Draft - ' + generateRandomString(8);
+  193 | 
+  194 |     await page.goto(urls.visitReports);
+  195 |     await page.waitForLoadState('domcontentloaded');
+  196 | 
+  197 |     await expect(visitReports.addVisitReportButton).toBeVisible();
+  198 |     await visitReports.addVisitReportButton.click();
+  199 |     await expect(visitReports.formContainer).toBeVisible();
+  200 | 
+  201 |     await selectYesterdayDate(page);
+  202 | 
+  203 |     await visitReports.locationDropdown.click();
+  204 |     await expect(visitReports.locationOptions.first()).toBeVisible();
+  205 |     await visitReports.locationOptions.first().click();
+  206 |     await page.waitForTimeout(500);
+  207 | 
+  208 |     await expect(visitReports.titleField).toBeVisible();
+  209 |     await visitReports.titleField.fill(draftTitle);
+  210 | 
+  211 |     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  212 | 
+  213 |     await expect(visitReports.saveAsDraftButton).toBeVisible();
+  214 |     await visitReports.saveAsDraftButton.click();
+  215 | 
+  216 |     await expect(general.toastNotificationWithText(`has been saved as draft`)).toBeVisible();
+  217 | 
+  218 |     await page.goto(urls.visitReports);
+  219 |     await page.waitForLoadState('domcontentloaded');
+  220 | 
+  221 |     await expect(visitReports.draftVisitReportItem(draftTitle)).toBeVisible();
+  222 |     await visitReports.editDraftButton(draftTitle).click();
+  223 | 
+  224 |     await expect(visitReports.titleField).toBeVisible();
+  225 |     await visitReports.titleField.clear();
+  226 | 
+  227 |     await visitReports.addScoutableButton.scrollIntoViewIfNeeded();
+  228 |     await visitReports.addScoutableButton.click();
+  229 | 
+  230 |     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  231 | 
+  232 |     await visitReports.saveAsDraftButton.click();
+  233 | 
+  234 |     await expect(visitReports.formValidationError).toBeVisible();
+  235 | 
+  236 |     await page.goto(urls.visitReports);
+  237 |     await page.waitForLoadState('domcontentloaded');
+  238 | 
+> 239 |     await expect(visitReports.draftVisitReportItem(draftTitle)).toBeVisible();
+      |                                                                 ^ Error: expect(locator).toBeVisible() failed
+  240 |     await visitReports.editDraftButton(draftTitle).click();
+  241 | 
+  242 |     await expect(visitReports.titleField).toBeVisible();
+  243 |     const titleValue = await visitReports.titleField.inputValue();
+  244 |     expect(titleValue).toBe(draftTitle);
+  245 | 
+  246 |     await visitReports.addCultivarButton.scrollIntoViewIfNeeded();
+  247 |     await expect(visitReports.addCultivarButton).toBeVisible();
+  248 |     await visitReports.addCultivarButton.click();
+  249 | 
+  250 |     await expect(visitReports.cultivarTabNameInput).toBeVisible();
+  251 |     await visitReports.cultivarTabNameInput.fill('');
+  252 | 
+  253 |     await visitReports.saveAsDraftButton.scrollIntoViewIfNeeded();
+  254 |     await expect(visitReports.saveAsDraftButton).toBeDisabled();
+  255 | 
+  256 |     await page.goto(urls.visitReports);
+  257 |     await page.waitForLoadState('domcontentloaded');
+  258 | 
+  259 |     await expect(visitReports.draftVisitReportItem(draftTitle)).toBeVisible();
+  260 |     await visitReports.editDraftButton(draftTitle).click();
+  261 | 
+  262 |     await expect(visitReports.titleField).toBeVisible();
+  263 |     await visitReports.titleField.clear();
+  264 | 
+  265 |     await visitReports.addScoutableButton.scrollIntoViewIfNeeded();
+  266 |     await visitReports.addScoutableButton.click();
+  267 | 
+  268 |     await visitReports.createVisitReportButton.scrollIntoViewIfNeeded();
+  269 |     await visitReports.createVisitReportButton.click();
+  270 | 
+  271 |     await expect(visitReports.formValidationError).toBeVisible();
+  272 | 
+  273 |     await page.goto(urls.visitReports);
+  274 |     await page.waitForLoadState('domcontentloaded');
+  275 | 
+  276 |     await expect(visitReports.draftVisitReportItem(draftTitle)).toBeVisible();
+  277 |     await visitReports.editDraftButton(draftTitle).click();
+  278 | 
+  279 |     await expect(visitReports.titleField).toBeVisible();
+  280 |     await visitReports.titleField.fill(draftTitle);
+  281 | 
+  282 |     const scoutableDropdownVisible = await visitReports.scoutableDropdown.isVisible().catch(() => false);
+  283 |     if (scoutableDropdownVisible) {
+  284 |       await visitReports.scoutableDropdown.click();
+  285 |       await expect(visitReports.scoutableOptions.first()).toBeVisible();
+  286 |       await visitReports.scoutableOptions.first().click();
+  287 |     }
+  288 | 
+  289 |     const validationErrorsVisible = await visitReports.formValidationError.isVisible({ timeout: 2000 });
+  290 |     expect(validationErrorsVisible).toBe(false);
+  291 | 
+  292 |     await visitReports.addCultivarButton.scrollIntoViewIfNeeded();
+  293 |     await visitReports.addCultivarButton.click();
+  294 | 
+  295 |     await expect(visitReports.cultivarTabNameInput).toBeVisible();
+  296 | 
+  297 |     // Save as draft is disabled only while an edited draft has no changes; a picked scoutable makes the form
+  298 |     // dirty. Saving with the cultivar name still open must then be refused, with the name input marked red.
+  299 |     await visitReports.saveAsDraftButton.scrollIntoViewIfNeeded();
+  300 |     if (await visitReports.saveAsDraftButton.isEnabled()) {
+  301 |       await visitReports.saveAsDraftButton.click();
+  302 |       await expect(visitReports.cultivarTabNameInput).toHaveAttribute('style', /border-color/);
+  303 |       await expect(general.toastNotificationWithText('successfully')).toBeHidden();
+  304 |     } else {
+  305 |       await expect(visitReports.saveAsDraftButton).toBeDisabled();
+  306 |     }
+  307 | 
+  308 |     const validCultivarName = 'TestCultivar' + generateRandomString(6);
+  309 |     await visitReports.cultivarTabNameInput.fill(validCultivarName);
+  310 |     await visitReports.cultivarTabNameSaveButton.click();
+  311 | 
+  312 |     await expect(visitReports.cultivarTabNameInput).not.toBeVisible();
+  313 | 
+  314 |     await visitReports.saveAsDraftButton.scrollIntoViewIfNeeded();
+  315 |     await visitReports.saveAsDraftButton.click();
+  316 | 
+  317 |     await expect(general.toastNotificationWithText('successfully')).toBeVisible();
+  318 |   };
+  319 | 
+  320 |   test(
+  321 |     `TC:21412 - Verify that validation errors are shown on 'Save as draft' and 'Create visit report' actions`,
+  322 |     scenarioTC21412,
+  323 |   );
+  324 |   test(
+  325 |     `TC:22201 - Verify that validation errors are shown on 'Save as draft' and 'Create visit report' actions`,
+  326 |     scenarioTC21412,
+  327 |   );
+  328 | 
+  329 |   // Azure DevOps re-created this case under ids TC:22213, TC:22488 with identical
+  330 |   // steps. Each id needs its own reported result, so they share one scenario body.
+  331 |   const scenarioTC21493 = async ({ page }) => {
+  332 |     const user = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  333 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, user.userId);
+  334 |     userIdsToDelete.push(user.userId);
+  335 | 
+  336 |     await restoreSession(page, user.refreshToken);
+  337 | 
+  338 |     const draft1Title = 'Draft VR #1 - ' + generateRandomString(8);
+  339 |     await createDraftVRThroughUI(page, draft1Title);
+```

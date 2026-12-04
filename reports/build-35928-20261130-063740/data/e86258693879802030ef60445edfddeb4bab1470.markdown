@@ -1,0 +1,317 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: visitReports.spec.ts >> Visit Reports >> TC:19775 - [Locations Filter + Search] - Check Search in the Locations drop-down + more than 10 locations for Visit reports editing
+- Location: playwright/specs/visitReports.spec.ts:1821:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('.rc-select-dropdown:not(.rc-select-dropdown-hidden) .rc-select-item-option').filter({ hasText: 'ANDUJAR AMATE IGNACIA FRANCISCA PU' }).first()
+Expected: visible
+Timeout: 40000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 40000ms
+  - waiting for locator('.rc-select-dropdown:not(.rc-select-dropdown-hidden) .rc-select-item-option').filter({ hasText: 'ANDUJAR AMATE IGNACIA FRANCISCA PU' }).first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Overview":
+    - link "Overview":
+      - /url: /apps/overview
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+  - menuitem "Admin":
+    - link "Admin":
+      - /url: /apps/admin
+- text: AGRICOLA SUAGO, S.L.
+- img "user"
+- text: Playwright DudeJQLimtj
+- complementary:
+  - menu:
+    - menuitem "swap Side Effects":
+      - img "swap"
+      - link "Side Effects":
+        - /url: /apps/protect/side-effects
+    - menuitem "Visit reports":
+      - img
+      - link "Visit reports":
+        - /url: /apps/protect/visit-reports
+    - menuitem "search Solution finder":
+      - img "search"
+      - link "Solution finder":
+        - /url: /apps/protect/solution-finder
+  - menu:
+    - menuitem "Info center":
+      - img
+      - link "Info center":
+        - /url: https://koppertone.productfruits.help/en
+        - text: Info center
+        - img
+  - img "left"
+- main:
+  - link:
+    - /url: /apps/protect/visit-reports/44b312f1-77db-43af-b057-011da84b313f
+    - img
+  - heading "VR for Location Filter Test - VyycyKpK" [level=2]
+  - separator
+  - text: Date and location
+  - textbox "30-11-2026":
+    - /placeholder: Select date
+  - img "calendar"
+  - combobox [expanded]:
+    - listbox:
+      - option "AGRICOLA SUAGO": "000125767"
+      - option "ANDUJAR AMATE IGNACIA FRANCISCA PU" [selected]: "000184947"
+      - option "ANGULAR GALVEZ MIGUEL DI": "000622654"
+  - text: ANDUJAR AMATE IGNACIA FRANCISCA PU FRUTAS ANTONIO DI - LOS TRANCOS FRUTAS PAQUI Y FERNANDEZ SA PU FRUTAS Y PAQUI PU SEMILLERO CRISTALPLANT NIJAR SEMILLERO LA SALA DI
+  - button "Cancel"
+  - button "Save"
+  - separator
+  - text: Title
+  - textbox "Title": VR for Location Filter Test - VyycyKpK
+  - text: E-mail notifications
+  - combobox
+  - text: Nobody General notes
+  - textbox "Start typing...": Automated test visit report
+  - button "Attachments":
+    - img
+    - text: Attachments
+  - separator
+  - tablist:
+    - tab "+ Cultivar"
+  - strong: Observations
+  - button "+ Scoutable"
+  - separator
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  1709 | 
+  1710 |     async function scrollVirtualListToTopAndBottom() {
+  1711 |       await visitReports.formLocationDropdown.virtualListHolder.evaluate((el) => {
+  1712 |         el.scrollTop = el.scrollHeight;
+  1713 |       });
+  1714 |       await visitReports.formLocationDropdown.virtualListHolder.evaluate((el) => {
+  1715 |         el.scrollTop = 0;
+  1716 |       });
+  1717 |     }
+  1718 | 
+  1719 |     const formLocationDropdown = visitReports.formLocationDropdown.selector;
+  1720 |     await expect(formLocationDropdown).toBeVisible();
+  1721 | 
+  1722 |     await formLocationDropdown.click();
+  1723 |     await expect(visitReports.formLocationDropdown.searchIcon).toBeVisible();
+  1724 | 
+  1725 |     const selectedLocationElement = page.locator(scoutableSelectionItemSelector).first();
+  1726 |     await expect(selectedLocationElement).toContainText(location1.name);
+  1727 | 
+  1728 |     await scrollVirtualListToTopAndBottom();
+  1729 | 
+  1730 |     const location1OptionBefore = visitReports.formLocationDropdown.locationOption(location1.name).first();
+  1731 |     await expect(location1OptionBefore).toBeVisible();
+  1732 |     await expect(location1OptionBefore).toHaveClass(/rc-select-item-option-selected/);
+  1733 | 
+  1734 |     const searchInput = visitReports.formLocationDropdown.searchInput;
+  1735 |     await expect(searchInput).toBeVisible();
+  1736 | 
+  1737 |     const searchLetter = locations.length > 1 ? locations[1].name.charAt(0).toUpperCase() : 'W';
+  1738 |     await visitReports.formLocationDropdown.searchIcon.click();
+  1739 |     await searchInput.fill(searchLetter);
+  1740 |     await expect(visitReports.formLocationDropdown.locationOptions.first()).toBeVisible();
+  1741 | 
+  1742 |     const visibleLocations = await visitReports.formLocationDropdown.locationOptions.all();
+  1743 |     expect(visibleLocations.length).toBeGreaterThan(0);
+  1744 |     const locationTexts: string[] = [];
+  1745 |     for (const loc of visibleLocations) {
+  1746 |       const text = await loc.textContent();
+  1747 |       if (text) {
+  1748 |         const cleanText = text.trim().toLowerCase();
+  1749 |         if (cleanText && !locationTexts.includes(cleanText)) {
+  1750 |           locationTexts.push(cleanText);
+  1751 |         }
+  1752 |       }
+  1753 |     }
+  1754 |     const sortedTexts = [...locationTexts].sort();
+  1755 |     expect(locationTexts).toEqual(sortedTexts);
+  1756 | 
+  1757 |     await searchInput.clear();
+  1758 |     await searchInput.fill('-');
+  1759 |     await expect(visitReports.formLocationDropdown.locationOptions.first()).toBeVisible();
+  1760 | 
+  1761 |     const symbolLocations = await visitReports.formLocationDropdown.locationOptions.all();
+  1762 |     if (symbolLocations.length > 0) {
+  1763 |       const symbolLocationTexts: string[] = [];
+  1764 |       for (const loc of symbolLocations) {
+  1765 |         const text = await loc.textContent();
+  1766 |         if (text) {
+  1767 |           const cleanText = text.trim().toLowerCase();
+  1768 |           if (cleanText && !symbolLocationTexts.includes(cleanText)) {
+  1769 |             symbolLocationTexts.push(cleanText);
+  1770 |           }
+  1771 |         }
+  1772 |       }
+  1773 |       const sortedSymbolTexts = [...symbolLocationTexts].sort();
+  1774 |       expect(symbolLocationTexts).toEqual(sortedSymbolTexts);
+  1775 |     }
+  1776 | 
+  1777 |     const location2 = locations.length > 1 ? locations[1] : locations[0];
+  1778 |     await searchInput.fill(location2.name);
+  1779 |     await expect(visitReports.formLocationDropdown.locationOptions.first()).toBeVisible();
+  1780 | 
+  1781 |     const location2OptionFiltered = visitReports.formLocationDropdown.locationOption(location2.name).first();
+  1782 |     await expect(location2OptionFiltered).toBeVisible();
+  1783 | 
+  1784 |     const clearButton = visitReports.formLocationDropdown.clearSearchButton;
+  1785 |     const clearButtonVisible = await clearButton.isVisible({ timeout: 2000 }).catch(() => false);
+  1786 |     if (clearButtonVisible) {
+  1787 |       await clearButton.click();
+  1788 |     } else {
+  1789 |       await searchInput.clear();
+  1790 |     }
+  1791 |     await expect(visitReports.formLocationDropdown.locationOptions.first()).toBeVisible();
+  1792 | 
+  1793 |     await scrollVirtualListToTopAndBottom();
+  1794 | 
+  1795 |     const firstLocationAfterClear = visitReports.formLocationDropdown.locationOptions.first();
+  1796 |     await expect(firstLocationAfterClear).toBeVisible();
+  1797 | 
+  1798 |     await searchInput.fill(location2.name);
+  1799 |     const location2Option = visitReports.formLocationDropdown.locationOption(location2.name).first();
+  1800 |     await expect(location2Option).toBeVisible();
+  1801 |     await location2Option.click();
+  1802 | 
+  1803 |     await formLocationDropdown.click();
+  1804 |     await expect(visitReports.formLocationDropdown.dropdownContainer).toBeVisible();
+  1805 | 
+  1806 |     await scrollVirtualListToTopAndBottom();
+  1807 | 
+  1808 |     const location2OptionInList = visitReports.formLocationDropdown.locationOption(location2.name).first();
+> 1809 |     await expect(location2OptionInList).toBeVisible();
+       |                                         ^ Error: expect(locator).toBeVisible() failed
+  1810 |     await expect(location2OptionInList).toHaveClass(/rc-select-item-option-selected/);
+  1811 | 
+  1812 |     await page.keyboard.press('Escape');
+  1813 | 
+  1814 |     await deleteVisitReport(visitReportData.id, ENTERPRISE_10_PLUS_LOCATIONS_ID, token);
+  1815 |   };
+  1816 | 
+  1817 |   test(
+  1818 |     `TC:16774 - [Locations Filter + Search] - Check Search in the Locations drop-down + more than 10 locations for Visit reports editing`,
+  1819 |     scenarioTC16774,
+  1820 |   );
+  1821 |   test(
+  1822 |     `TC:19775 - [Locations Filter + Search] - Check Search in the Locations drop-down + more than 10 locations for Visit reports editing`,
+  1823 |     scenarioTC16774,
+  1824 |   );
+  1825 | 
+  1826 |   test.fixme(`TC:16869 - [Cultivar tabs] Create and edit cultivar tab`, async ({ loginPage, page }) => {
+  1827 |     const user = await createUser({ page, roles: ['Admin'] });
+  1828 |     userIdsToDelete.push(user.userId);
+  1829 | 
+  1830 |     const enterpriseId = '443c71b5-9c17-4e1e-8f86-0f7434ae9a3f';
+  1831 |     await addUserToEnterprise(enterpriseId, user.userId);
+  1832 |     await restoreSession(page, user.refreshToken);
+  1833 |     await setEnterpriseSelectorInLocalStorage(page, enterpriseId);
+  1834 | 
+  1835 |     await loginPage.goToURL(urls.visitReports, false);
+  1836 |     await page.waitForLoadState('domcontentloaded');
+  1837 |     expect(page.url()).toContain('visit-reports');
+  1838 | 
+  1839 |     await expect(visitReports.addVisitReportButton).toBeVisible();
+  1840 |     await visitReports.addVisitReportButton.click();
+  1841 |     await expect(visitReports.formContainer).toBeVisible();
+  1842 | 
+  1843 |     await selectYesterdayDate(page);
+  1844 | 
+  1845 |     await visitReports.locationDropdown.click();
+  1846 |     await expect(visitReports.locationOptions.first()).toBeVisible();
+  1847 |     await visitReports.locationOptions.first().click();
+  1848 | 
+  1849 |     const scoutablesResponsePromise = page
+  1850 |       .waitForResponse((response) => response.url().includes('/scoutables') || response.url().includes('/items'), {
+  1851 |         timeout: 10000,
+  1852 |       })
+  1853 |       .catch(() => null);
+  1854 | 
+  1855 |     await scoutablesResponsePromise;
+  1856 | 
+  1857 |     const visitReportTitle = `Test Visit Report - ${generateRandomString(8)}`;
+  1858 |     await expect(visitReports.titleField).toBeVisible();
+  1859 |     await visitReports.titleField.fill(visitReportTitle);
+  1860 | 
+  1861 |     await visitReports.addScoutableButton.click();
+  1862 |     await expect(visitReports.scoutableDropdown).toBeVisible();
+  1863 | 
+  1864 |     await visitReports.scoutableDropdown.click();
+  1865 |     await expect(visitReports.scoutableOptions.first()).toBeVisible();
+  1866 |     await visitReports.scoutableOptions.first().click();
+  1867 | 
+  1868 |     const scoutableNoteField = visitReports.scoutableNoteField;
+  1869 |     await expect(scoutableNoteField).toBeVisible();
+  1870 |     await scoutableNoteField.fill('Test scoutable note');
+  1871 | 
+  1872 |     await visitReports.attachmentsButton.click();
+  1873 |     const testFilePath = path.join(process.cwd(), 'test-attachment.txt');
+  1874 |     const fileInputVisible = await visitReports.fileInput.isVisible({ timeout: 2000 }).catch(() => false);
+  1875 |     if (fileInputVisible) {
+  1876 |       await visitReports.fileInput.setInputFiles(testFilePath);
+  1877 |     }
+  1878 | 
+  1879 |     await expect(visitReports.addCultivarButton).toBeVisible();
+  1880 |     await visitReports.addCultivarButton.click();
+  1881 | 
+  1882 |     const tabName1 = `Cultivar Tab 1 ${generateRandomString(10)}`;
+  1883 |     await expect(visitReports.cultivarTabNameInput).toBeVisible();
+  1884 |     await visitReports.cultivarTabNameInput.fill(tabName1);
+  1885 |     await expect(visitReports.cultivarTabNameSaveButton).toBeVisible();
+  1886 |     await visitReports.cultivarTabNameSaveButton.click();
+  1887 | 
+  1888 |     await expect(visitReports.cultivarTab(tabName1)).toBeVisible();
+  1889 | 
+  1890 |     const scoutableDropdown = visitReports.scoutableDropdown;
+  1891 |     const scoutableParentTabId = await scoutableDropdown
+  1892 |       .evaluate((el) => {
+  1893 |         const tabPanel = el.closest('[role="tabpanel"]');
+  1894 |         return tabPanel ? tabPanel.id : null;
+  1895 |       })
+  1896 |       .catch(() => null);
+  1897 | 
+  1898 |     if (scoutableParentTabId) {
+  1899 |       const tabWithScoutable = visitReports.tabByAriaControls(scoutableParentTabId);
+  1900 |       await expect(tabWithScoutable).toBeVisible();
+  1901 |       await tabWithScoutable.click();
+  1902 |     }
+  1903 | 
+  1904 |     await expect(scoutableDropdown).toBeVisible();
+  1905 |     const tabName1Edited = `Edited ${tabName1}`;
+  1906 |     const tabNameElement = visitReports.cultivarTabName(tabName1);
+  1907 |     await expect(tabNameElement).toBeVisible();
+  1908 |     await tabNameElement.dblclick();
+  1909 | 
+```

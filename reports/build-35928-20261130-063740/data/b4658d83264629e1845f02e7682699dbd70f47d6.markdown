@@ -1,0 +1,480 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: digitalAssistant.spec.ts >> Digital Assistant >> TC:12707 - Check the Digital Assistant can be opened from the Planner page
+- Location: playwright/specs/digitalAssistant.spec.ts:199:7
+
+# Error details
+
+```
+Error: expect(received).toBeTruthy()
+
+Received: null
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Knowledge" [ref=e21] [cursor=pointer]:
+        - link "Knowledge" [ref=e23]:
+          - /url: /apps/protect
+      - menuitem "Scout" [ref=e24] [cursor=pointer]:
+        - link "Scout" [ref=e26]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e27] [cursor=pointer]:
+        - link "Organization" [ref=e29]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e30] [cursor=pointer]:
+        - link "Admin" [ref=e32]:
+          - /url: /apps/admin
+    - generic [ref=e33]:
+      - generic [ref=e37]:
+        - generic [ref=e39]:
+          - combobox [ref=e41] [cursor=pointer]
+          - generic:
+            - generic:
+              - generic: Plkw P. van Geest Maasland B.V.
+        - generic:
+          - generic:
+            - img
+      - generic [ref=e42] [cursor=pointer]:
+        - img "user" [ref=e43]:
+          - img [ref=e44]
+        - text: Playwright persistent da_planner_two_enterprises
+  - generic [ref=e46]:
+    - complementary [ref=e48]:
+      - menu [ref=e50]:
+        - menuitem "Planner" [ref=e51] [cursor=pointer]:
+          - img [ref=e52]
+          - link "Planner" [ref=e56]:
+            - /url: /apps/order/planner
+        - menuitem "Bestellingen" [ref=e57] [cursor=pointer]:
+          - img [ref=e58]
+          - link "Bestellingen" [ref=e61]:
+            - /url: /apps/order/order-list
+      - generic [ref=e62] [cursor=pointer]:
+        - menu [ref=e63]:
+          - menuitem "Kennisbank" [ref=e64]:
+            - img [ref=e66]
+            - link "Kennisbank" [ref=e73]:
+              - /url: https://koppertone.productfruits.help/nl
+              - generic [ref=e74]: Kennisbank
+              - img [ref=e75]
+        - img "left" [ref=e78]:
+          - img [ref=e79]
+    - main [ref=e81]:
+      - generic [ref=e83]:
+        - heading "Planner" [level=2] [ref=e90]
+        - generic [ref=e91]:
+          - separator [ref=e93]
+          - generic [ref=e94]:
+            - generic [ref=e97]:
+              - generic [ref=e98]:
+                - generic [ref=e99]:
+                  - generic [ref=e100]: Locaties
+                  - generic [ref=e103]:
+                    - generic [ref=e106]:
+                      - generic [ref=e108]: 7/7 geselecteerd
+                      - combobox [ref=e111] [cursor=pointer]
+                    - generic:
+                      - generic:
+                        - img
+                - generic [ref=e112]:
+                  - generic [ref=e113]: Groepering
+                  - generic [ref=e115]:
+                    - generic [ref=e117]:
+                      - combobox [ref=e119] [cursor=pointer]
+                      - generic "Producten"
+                    - generic:
+                      - generic:
+                        - img
+              - generic [ref=e120]:
+                - switch [ref=e121] [cursor=pointer]
+                - generic [ref=e123]: Bestelmodus
+              - generic [ref=e124]:
+                - generic [ref=e126]:
+                  - textbox "Zoeken..." [ref=e127]
+                  - img [ref=e129]
+                - generic [ref=e131]:
+                  - generic [ref=e132]: "Weekselectie:"
+                  - generic [ref=e134]:
+                    - generic [ref=e136]:
+                      - textbox "week 43 - 2026" [ref=e137]:
+                        - /placeholder: Startweek
+                      - generic:
+                        - img "calendar":
+                          - img
+                    - text: "-"
+                    - generic [ref=e139]:
+                      - textbox "week 1 - 2027" [ref=e140]:
+                        - /placeholder: Einde week
+                      - generic:
+                        - img "calendar":
+                          - img
+            - generic [ref=e141]:
+              - generic [ref=e146]:
+                - generic [ref=e147]:
+                  - generic [ref=e148]:
+                    - img [ref=e150] [cursor=pointer]
+                    - generic [ref=e154] [cursor=pointer]: Plkw P. van Geest B.V. - Loc. Gerbera
+                  - generic [ref=e160]:
+                    - generic [ref=e162]: week 1
+                    - generic [ref=e165]: week 53
+                    - generic [ref=e168]: week 52
+                    - generic [ref=e170]:
+                      - generic [ref=e171]: week 51
+                      - generic [ref=e173]:
+                        - generic [ref=e174]:
+                          - generic [ref=e175]: maa
+                          - generic [ref=e176]: 14-12
+                        - img [ref=e179] [cursor=pointer]
+                    - generic [ref=e182]: week 50
+                    - generic [ref=e184]:
+                      - generic [ref=e185]: week 49
+                      - generic [ref=e187]:
+                        - generic [ref=e188]:
+                          - generic [ref=e189]: woe
+                          - generic [ref=e190]: 02-12
+                        - img [ref=e193] [cursor=pointer]
+                    - generic [ref=e196]: week 48
+                    - generic [ref=e199]: week 47
+                    - generic [ref=e202]: week 46
+                    - generic [ref=e205]: week 45
+                    - generic [ref=e208]: week 44
+                    - generic [ref=e211]: week 43
+                  - img [ref=e215] [cursor=pointer]
+                - generic [ref=e217]:
+                  - generic [ref=e218]:
+                    - generic [ref=e224] [cursor=pointer]: Halyosan/single bag of 2 traps
+                    - generic [ref=e231] [cursor=pointer]: Pherodis Halyomorpha halys (bag with 2 capsules)
+                  - generic [ref=e235]:
+                    - generic [ref=e237]:
+                      - generic [ref=e240]: —
+                      - generic [ref=e243]: —
+                    - generic [ref=e246]:
+                      - generic [ref=e249]: —
+                      - generic [ref=e252]: —
+                    - generic [ref=e255]:
+                      - generic [ref=e258]: —
+                      - generic [ref=e261]: —
+                    - generic [ref=e264]:
+                      - generic [ref=e267]: "2"
+                      - generic [ref=e270]: "2"
+                    - generic [ref=e274]:
+                      - generic [ref=e277]: —
+                      - generic [ref=e280]: —
+                    - generic [ref=e286]: "2"
+                    - generic [ref=e293]:
+                      - generic [ref=e296]: —
+                      - generic [ref=e299]: —
+                    - generic [ref=e302]:
+                      - generic [ref=e305]: —
+                      - generic [ref=e308]: —
+                    - generic [ref=e311]:
+                      - generic [ref=e314]: —
+                      - generic [ref=e317]: —
+                    - generic [ref=e320]:
+                      - generic [ref=e323]: —
+                      - generic [ref=e326]: —
+                    - generic [ref=e329]:
+                      - generic [ref=e332]: —
+                      - generic [ref=e335]: —
+                    - generic [ref=e338]:
+                      - generic [ref=e341]: —
+                      - generic [ref=e344]: —
+              - generic [ref=e353]: Alle rechten voorbehouden. © Koppert 2026
+      - generic [ref=e354]:
+        - generic [ref=e355]:
+          - generic [ref=e356]: Digital Assistant
+          - iframe [ref=e359]:
+            - generic [active]:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                        - generic:
+                          - generic:
+                            - article:
+                              - generic:
+                                - generic:
+                                  - paragraph: Hallo! Hoe kan ik je helpen?
+                          - generic:
+                            - button:
+                              - img
+                            - generic:
+                              - button:
+                                - img
+                  - generic:
+                    - generic:
+                      - button: Vertel mij over het product Natupol.
+                      - button: Wat is het effect op hommels als ik Pirimicarb spuit?
+                  - contentinfo:
+                    - generic:
+                      - textbox:
+                        - /placeholder: Stel hier je vraag...
+                      - img
+                    - generic: Deze assistent kan fouten maken. Controleer belangrijke informatie.
+              - dialog "Dit is de Koppert Digital Assistant" [ref=f5e2]:
+                - generic [ref=f5e3]:
+                  - paragraph [ref=f5e4]: Expertise at your fingertips
+                  - heading "Dit is de Koppert Digital Assistant" [level=2] [ref=f5e5]
+                  - paragraph [ref=f5e6]: Digital Assistant, aangeboden door Koppert, is een krachtig hulpmiddel op basis van kunstmatige intelligentie dat is ontworpen om u te helpen met informatie en inzichten. De Digital Assistant is echter geen vervanging voor professioneel advies. We raden aan om de verstrekte informatie altijd te controleren.
+                  - paragraph [ref=f5e7]:
+                    - text: Op het gebruik van Digital Assistant zijn de
+                    - link "Servicevoorwaarden" [ref=f5e8] [cursor=pointer]:
+                      - /url: https://www.koppert.one/assets/statements/terms-of-use.pdf
+                    - text: en
+                    - link "Algemene Voorwaarden" [ref=f5e9] [cursor=pointer]:
+                      - /url: https://www.koppert.com/content/global/General/AboutKoppert/Koppert_-_General_Terms_and_Conditions_EN_01.pdf
+                    - text: van Koppert van toepassing. We kunnen de gegevens van uw interacties opslaan voor training en kwaliteitsborging om de service te verbeteren.
+                  - paragraph [ref=f5e10]: "Je kan de Digitale Assistent nu vragen stellen over:"
+                  - paragraph [ref=f5e11]:
+                    - img "bug icon" [ref=f5e12]
+                    - generic [ref=f5e13]: Bekijk de neveneffecten van werkzame stoffen op je natuurlijke vijanden en hommels
+                  - paragraph [ref=f5e14]:
+                    - img "bug icon" [ref=f5e15]
+                    - generic [ref=f5e16]: Krijg advies welke natuurlijke vijanden je kan gebruiken in jouw gewas
+                  - paragraph [ref=f5e17]:
+                    - img "bug icon" [ref=f5e18]
+                    - generic [ref=f5e19]: Ondersteuning bij het identificeren van natuurlijke vijanden en plagen
+                  - paragraph [ref=f5e20]:
+                    - img "bug icon" [ref=f5e21]
+                    - generic [ref=f5e22]: Krijg een second opinion voor je toepassingen en productgebruik
+                  - paragraph [ref=f5e23]:
+                    - img "bug icon" [ref=f5e24]
+                    - generic [ref=f5e25]: Vraag hoeveel van een bepaald product je hebt besteld voor een locatie, of hoeveel natuurlijke vijanden je al hebt ingezet
+                - generic [ref=f5e26]:
+                  - paragraph [ref=f5e27]
+                  - generic [ref=f5e28]:
+                    - checkbox [ref=f5e29] [cursor=pointer]
+                    - generic [ref=f5e30]: Ik erken en begrijp dat Digital Assistant af en toe onvolledige of onjuiste informatie kan verstrekken.
+                  - generic [ref=f5e31]:
+                    - button "Starten" [disabled]
+        - button [active] [ref=e360] [cursor=pointer]:
+          - img [ref=e361]
+```
+
+# Test source
+
+```ts
+  202 |     await restoreSession(page, user.refreshToken);
+  203 |     await loginPage.goToURL(urls.planner);
+  204 |     await page.waitForLoadState('domcontentloaded');
+  205 | 
+  206 |     await expect(page).toHaveURL(/.*apps\/order\/planner.*/);
+  207 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible({ timeout: 20000 });
+  208 | 
+  209 |     await digitalAssistant.digitalAssistantButton.hover();
+  210 |     await openDigitalAssistant(page);
+  211 | 
+  212 |     const customAuthRequestPromise = page.waitForRequest(
+  213 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  214 |     );
+  215 | 
+  216 |     await page.reload({ waitUntil: 'domcontentloaded' });
+  217 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  218 |     await openDigitalAssistant(page);
+  219 | 
+  220 |     const customAuthRequest = await customAuthRequestPromise;
+  221 |     const requestUrl = new URL(customAuthRequest.url());
+  222 |     const queryParams = requestUrl.searchParams;
+  223 | 
+  224 |     expect(queryParams.get('enterprise-id')).toBeTruthy();
+  225 |     expect(queryParams.get('user-roles')).toBeTruthy();
+  226 |     expect(queryParams.get('route')).toContain('/apps/order/planner');
+  227 |     expect(queryParams.get('os')).toBeTruthy();
+  228 |     expect(queryParams.get('language')).toBeTruthy();
+  229 | 
+  230 |     const initialEnterpriseId = queryParams.get('enterprise-id');
+  231 |     const initialLanguage = queryParams.get('language');
+  232 | 
+  233 |     await digitalAssistant.closeButton.click();
+  234 |     await expect(digitalAssistant.digitalAssistantTitle).not.toBeVisible();
+  235 | 
+  236 |     const targetEnterpriseId = initialEnterpriseId === enterprise1Id ? enterprise2Id : enterprise1Id;
+  237 | 
+  238 |     await selectEnterpriseById(page, targetEnterpriseId);
+  239 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  240 | 
+  241 |     const enterpriseChangeRequestPromise = page.waitForRequest(
+  242 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  243 |       { timeout: 60000 },
+  244 |     );
+  245 | 
+  246 |     await page.reload({ waitUntil: 'domcontentloaded' });
+  247 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  248 |     await openDigitalAssistant(page);
+  249 | 
+  250 |     const enterpriseChangeRequest = await enterpriseChangeRequestPromise;
+  251 |     const enterpriseChangeUrl = new URL(enterpriseChangeRequest.url());
+  252 |     const enterpriseChangeParams = enterpriseChangeUrl.searchParams;
+  253 | 
+  254 |     expect(enterpriseChangeParams.get('enterprise-id')).toBe(targetEnterpriseId);
+  255 | 
+  256 |     await digitalAssistant.closeButton.click();
+  257 | 
+  258 |     await corpnav.userIcon.click();
+  259 |     await corpnav.myProfile.click();
+  260 |     await expect(page).toHaveURL(/.*apps\/my-profile.*/);
+  261 | 
+  262 |     await userProfile.info.tab.click();
+  263 |     await expect(userProfile.info.languageDropdown).toBeVisible();
+  264 | 
+  265 |     const targetLanguage = initialLanguage === 'en' ? 'nl' : 'en';
+  266 |     const languageDisplayName = targetLanguage === 'nl' ? 'Nederlands' : 'English';
+  267 | 
+  268 |     const languageChangeRequestPromise = page.waitForRequest(
+  269 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  270 |       { timeout: 60000 },
+  271 |     );
+  272 | 
+  273 |     await userProfile.info.languageDropdown.click();
+  274 |     await userProfile.info.languageDropdownOption(languageDisplayName).click();
+  275 |     await expect(userProfile.info.languageDropdown).toContainText(languageDisplayName);
+  276 | 
+  277 |     await loginPage.goToURL(urls.planner);
+  278 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  279 |     await openDigitalAssistant(page);
+  280 | 
+  281 |     const languageChangeRequest = await languageChangeRequestPromise;
+  282 |     const languageChangeUrl = new URL(languageChangeRequest.url());
+  283 |     const languageChangeParams = languageChangeUrl.searchParams;
+  284 | 
+  285 |     expect(languageChangeParams.get('language')).toBe(targetLanguage);
+  286 | 
+  287 |     await digitalAssistant.closeButton.click();
+  288 | 
+  289 |     const finalRequestPromise = page.waitForRequest(
+  290 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  291 |       { timeout: 60000 },
+  292 |     );
+  293 | 
+  294 |     await loginPage.goToURL(urls.planner);
+  295 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  296 |     await openDigitalAssistant(page);
+  297 | 
+  298 |     const finalRequest = await finalRequestPromise;
+  299 |     const finalUrl = new URL(finalRequest.url());
+  300 |     const finalParams = finalUrl.searchParams;
+  301 | 
+> 302 |     expect(finalParams.get('enterprise-id')).toBeTruthy();
+      |                                              ^ Error: expect(received).toBeTruthy()
+  303 |     expect(finalParams.get('user-roles')).toBeTruthy();
+  304 |     expect(finalParams.get('route')).toContain('/apps/order/planner');
+  305 |     expect(finalParams.get('os')).toBeTruthy();
+  306 |     expect(finalParams.get('language')).toBeTruthy();
+  307 |   });
+  308 | 
+  309 |   test('TC:12736 - Check Digital Assistant can be opened from the Side Effects page when there are no enterprises', async ({
+  310 |     loginPage,
+  311 |     page,
+  312 |   }) => {
+  313 |     const user = await ensurePersistentUser(page, daUsers.sideEffectsNoEnterprises);
+  314 | 
+  315 |     await login({ page, acceptCookies: true, email: user.email, password: user.password });
+  316 |     await page.waitForLoadState('load');
+  317 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  318 | 
+  319 |     await loginPage.goToURL(urls.sideEffects);
+  320 |     await page.waitForLoadState('domcontentloaded');
+  321 | 
+  322 |     await expect(page).toHaveURL(/.*apps\/protect\/side-effects.*/);
+  323 |     await expect(sideEffects.nothingSelected).toBeVisible({ timeout: 20000 });
+  324 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible({ timeout: 20000 });
+  325 | 
+  326 |     const customAuthRequestPromise = page.waitForRequest(
+  327 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  328 |     );
+  329 | 
+  330 |     await digitalAssistant.digitalAssistantButton.hover();
+  331 |     await openDigitalAssistant(page);
+  332 | 
+  333 |     const customAuthRequest = await customAuthRequestPromise;
+  334 |     const requestUrl = new URL(customAuthRequest.url());
+  335 |     const queryParams = requestUrl.searchParams;
+  336 | 
+  337 |     expect(queryParams.has('enterprise-id')).toBe(true);
+  338 |     expect(queryParams.get('user-roles')).toBeTruthy();
+  339 |     expect(queryParams.get('route')).toContain('/apps/protect/side-effect');
+  340 |     expect(queryParams.get('os')).toBeTruthy();
+  341 |     expect(queryParams.get('language')).toBeTruthy();
+  342 | 
+  343 |     const initialEnterpriseId = queryParams.get('enterprise-id');
+  344 | 
+  345 |     await digitalAssistant.closeButton.click();
+  346 |     await expect(digitalAssistant.digitalAssistantTitle).not.toBeVisible();
+  347 | 
+  348 |     await login({ page, acceptCookies: false });
+  349 |     await addUserToEnterprise(enterprise1Id, user.userId);
+  350 | 
+  351 |     const enterpriseChangeRequestPromise = page.waitForRequest(
+  352 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  353 |       { timeout: 60000 },
+  354 |     );
+  355 | 
+  356 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  357 |     await loginPage.goToURL(urls.sideEffects);
+  358 |     await page.waitForLoadState('domcontentloaded');
+  359 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  360 |     await openDigitalAssistant(page);
+  361 | 
+  362 |     const enterpriseChangeRequest = await enterpriseChangeRequestPromise;
+  363 |     const enterpriseChangeUrl = new URL(enterpriseChangeRequest.url());
+  364 |     const enterpriseChangeParams = enterpriseChangeUrl.searchParams;
+  365 | 
+  366 |     expect(enterpriseChangeParams.get('enterprise-id')).toBe(enterprise1Id);
+  367 |     expect(enterpriseChangeParams.get('enterprise-id')).not.toBe(initialEnterpriseId);
+  368 |     expect(enterpriseChangeParams.get('user-roles')).toBeTruthy();
+  369 |     expect(enterpriseChangeParams.get('route')).toContain('/apps/protect/side-effect');
+  370 |     expect(enterpriseChangeParams.get('os')).toBeTruthy();
+  371 |     expect(enterpriseChangeParams.get('language')).toBeTruthy();
+  372 | 
+  373 |     await login({ page, acceptCookies: false });
+  374 |     await removeAllUserEnterprises(user.userId);
+  375 | 
+  376 |     const removeEnterpriseRequestPromise = page.waitForRequest(
+  377 |       (request) => request.url().includes('custom-auth') && request.method() === 'GET',
+  378 |       { timeout: 60000 },
+  379 |     );
+  380 | 
+  381 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  382 |     await loginPage.goToURL(urls.sideEffects);
+  383 |     await page.waitForLoadState('domcontentloaded');
+  384 |     await expect(sideEffects.nothingSelected).toBeVisible({ timeout: 20000 });
+  385 |     await expect(digitalAssistant.digitalAssistantButton).toBeVisible();
+  386 |     await openDigitalAssistant(page);
+  387 | 
+  388 |     const removeEnterpriseRequest = await removeEnterpriseRequestPromise;
+  389 |     const removeEnterpriseUrl = new URL(removeEnterpriseRequest.url());
+  390 |     const removeEnterpriseParams = removeEnterpriseUrl.searchParams;
+  391 | 
+  392 |     expect(removeEnterpriseParams.has('enterprise-id')).toBe(true);
+  393 |     expect(removeEnterpriseParams.get('user-roles')).toBeTruthy();
+  394 |     expect(removeEnterpriseParams.get('route')).toContain('/apps/protect/side-effect');
+  395 |     expect(removeEnterpriseParams.get('os')).toBeTruthy();
+  396 |     expect(removeEnterpriseParams.get('language')).toBeTruthy();
+  397 |   });
+  398 | 
+  399 |   test('TC:12709 - Check Digital Assistant can be opened from the Planner page when there are no enterprises', async ({
+  400 |     loginPage,
+  401 |     page,
+  402 |   }) => {
+```

@@ -1,0 +1,298 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:18600 - [Order reference] Check Order reference validation for order editing
+- Location: playwright/specs/orders.spec.ts:1426:7
+
+# Error details
+
+```
+Error: expect(received).toContain(expected) // indexOf
+
+Expected substring: "test  !№;:*!@#$%^&*()_+{}:|>?<,./;'\\p[]1234567890-= TEST1"
+Received string:    "···············
+      window.dataLayer = window.dataLayer || [];·
+      function gtag() {
+        dataLayer.push(arguments);
+      }·
+      gtag('js', new Date());·
+      gtag('config', 'G-L8CGGHWXV2');······
+     You're on DEVELOPMENT OR STAGEOrderKnowledgeScoutOrganization4Innovations Horti B.V. Playwright DudeeshHUBNPlannerOrder listInvoicesOrder logOrder number:#NL6-SO00362780Invoice number:-Invoice date:-Location:4Innovations Horti B.V.Shipping date2 December 2026Status:OpenOrderer:Playwright DudeeshHUBNEventProductValueWhenUserReference createdN/AEDIT-N9Q4UO-Aa!№;%:?*()_+!@#$%^&*()_+{}:|>?<,./;'\\p[]123452 December 2026·
+                07:18:43Playwright DudeeshHUBNCreatedAddit/2,5l/NL52 December 2026·
+                07:18:43Playwright DudeeshHUBNAll rights reserved. © Koppert 2026····
+"
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeeshHUBN
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeeshHUBN!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1452 | 
+  1453 |     await orders.createOrderSubmitButton.click();
+  1454 |     if (await orders.orderConfirmationModalTitle.isVisible().catch(() => false)) {
+  1455 |       await orders.confirmButton.click();
+  1456 |     }
+  1457 |     await expect(orders.successMessage).toBeVisible({ timeout: 20000 });
+  1458 | 
+  1459 |     if (await orders.closeButton.isVisible().catch(() => false)) {
+  1460 |       await orders.closeButton.click();
+  1461 |     }
+  1462 | 
+  1463 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  1464 |     await page.goto(urls.orderList);
+  1465 |     await page.waitForLoadState('domcontentloaded');
+  1466 |     await expect(orders.orderRows.first()).toBeVisible({ timeout: 30000 });
+  1467 | 
+  1468 |     const referenceLocator = page.getByText(`EDIT-${randomSuffix}`, { exact: false }).first();
+  1469 |     await expect(referenceLocator).toBeVisible({ timeout: 30000 });
+  1470 |     await referenceLocator.locator('..').locator('button', { hasText: 'View details' }).click();
+  1471 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  1472 | 
+  1473 |     const orderNumber = await orders.orderNumberValue.textContent();
+  1474 |     expect(orderNumber).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  1475 | 
+  1476 |     const currentReference = await orders.orderReferenceInput.inputValue();
+  1477 |     await orders.orderReferenceInput.hover();
+  1478 |     await page.waitForTimeout(500);
+  1479 |     const tooltipVisible = await orders.tooltip.isVisible().catch(() => false);
+  1480 |     if (tooltipVisible) {
+  1481 |       const tooltipText = await orders.tooltip.textContent();
+  1482 |       expect(tooltipText).toContain(currentReference);
+  1483 |     }
+  1484 | 
+  1485 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1486 | 
+  1487 |     // In edit mode the reference is a controlled input that can revert a plain fill() right after the
+  1488 |     // form renders; interact explicitly (focus, select-all, replace) so the change sticks.
+  1489 |     await expect(orders.orderReferenceInput).toBeEditable({ timeout: 15000 });
+  1490 |     const setReference = async (value: string) => {
+  1491 |       await orders.orderReferenceInput.click();
+  1492 |       await orders.orderReferenceInput.press('ControlOrMeta+A');
+  1493 |       await orders.orderReferenceInput.press('Delete');
+  1494 |       await orders.orderReferenceInput.pressSequentially(value);
+  1495 |     };
+  1496 | 
+  1497 |     const lettersOnly = 'Wwwwwwwww';
+  1498 |     await setReference(lettersOnly);
+  1499 |     expect(await orders.orderReferenceInput.inputValue()).toBe(lettersOnly);
+  1500 | 
+  1501 |     const numbersOnly = '1234567';
+  1502 |     await setReference(numbersOnly);
+  1503 |     expect(await orders.orderReferenceInput.inputValue()).toBe(numbersOnly);
+  1504 | 
+  1505 |     const specialChars = '!@#$%^&*()_+{}:"|<>?';
+  1506 |     await setReference(specialChars);
+  1507 |     const specialCharsValue = await orders.orderReferenceInput.inputValue();
+  1508 |     expect(specialCharsValue.length).toBeGreaterThan(0);
+  1509 | 
+  1510 |     const longReference = `test  !"№;:*!@#$%^&*()_+{}:"|>?<,./;'\\p[]1234567890-= TEST1`;
+  1511 |     await setReference(longReference);
+  1512 |     const editedInputValue = await orders.orderReferenceInput.inputValue();
+  1513 |     expect(editedInputValue.length).toBeLessThanOrEqual(60);
+  1514 | 
+  1515 |     await orders.saveButton.click();
+  1516 |     if (await orders.orderConfirmationModalTitle.isVisible().catch(() => false)) {
+  1517 |       await orders.confirmButton.click();
+  1518 |     }
+  1519 | 
+  1520 |     const savedReference = await orders.orderReferenceInput.inputValue();
+  1521 |     expect(savedReference.length).toBeLessThanOrEqual(60);
+  1522 | 
+  1523 |     // The backend strips double quotes from the order reference on persist (bug 19962 = expected
+  1524 |     // behaviour), so the reloaded value is the saved one with double quotes removed.
+  1525 |     const persistedReference = savedReference.replace(/"/g, '');
+  1526 | 
+  1527 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  1528 |     await page.goto(urls.orderList);
+  1529 |     await page.waitForLoadState('domcontentloaded');
+  1530 |     await expect(orders.orderRows.first()).toBeVisible({ timeout: 30000 });
+  1531 | 
+  1532 |     const orderNumberLocator = page.getByText(orderNumber, { exact: true }).first();
+  1533 |     await expect(orderNumberLocator).toBeVisible({ timeout: 30000 });
+  1534 |     await orderNumberLocator.locator('..').locator('button', { hasText: 'View details' }).click();
+  1535 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  1536 | 
+  1537 |     const displayedReference = await orders.orderReferenceInput.inputValue();
+  1538 |     expect(displayedReference).toBe(persistedReference);
+  1539 | 
+  1540 |     await orders.orderReferenceInput.hover();
+  1541 |     await page.waitForTimeout(500);
+  1542 |     const tooltipVisible2 = await orders.tooltip.isVisible().catch(() => false);
+  1543 |     if (tooltipVisible2) {
+  1544 |       const tooltipText2 = await orders.tooltip.textContent();
+  1545 |       expect(tooltipText2).toContain(persistedReference);
+  1546 |     }
+  1547 | 
+  1548 |     await orders.orderLogButton.click();
+  1549 |     await ordersPage.ensureOrderLogOpened(orders, page, { timeoutMs: 30000, attempts: 3 });
+  1550 | 
+  1551 |     const logContent = await page.textContent('body');
+> 1552 |     expect(logContent).toContain(persistedReference);
+       |                        ^ Error: expect(received).toContain(expected) // indexOf
+  1553 |   });
+  1554 | 
+  1555 |   test(`TC:18654 - [Improved tooltips] Check a new design for tooltips for order editing`, async ({ page }) => {
+  1556 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1557 |     userIdsToDelete.push(user.userId);
+  1558 | 
+  1559 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1560 |     await ordersPage.findOrderInList(page, orderData);
+  1561 | 
+  1562 |     const orderNumber = await orders.orderNumberValue.textContent();
+  1563 |     expect(orderNumber).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  1564 | 
+  1565 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1566 | 
+  1567 |     const newReference = `Tooltip-Test-${Math.random().toString(36).substring(2, 8)}`;
+  1568 |     // Click the input first to sync focus; fill() right after edit-mode entry can race
+  1569 |     // the brief disabled-input transition and silently fail to update the value.
+  1570 |     await orders.orderReferenceInput.click();
+  1571 |     await orders.orderReferenceInput.fill(newReference);
+  1572 |     await expect(orders.orderReferenceInput).toHaveValue(newReference);
+  1573 | 
+  1574 |     await orders.saveButton.click();
+  1575 |     if (await orders.orderConfirmationModalTitle.isVisible().catch(() => false)) {
+  1576 |       await orders.confirmButton.click();
+  1577 |     }
+  1578 | 
+  1579 |     await expect(orders.editButton).toBeVisible({ timeout: 10000 });
+  1580 | 
+  1581 |     await orders.orderNumberCopyButton.hover();
+  1582 |     await expect(orders.tooltip).toBeVisible();
+  1583 | 
+  1584 |     const tooltipRole = await orders.tooltip.getAttribute('role');
+  1585 |     expect(tooltipRole).toBe('tooltip');
+  1586 | 
+  1587 |     const copyButtonTitle = await orders.orderNumberCopyButton.getAttribute('title');
+  1588 |     expect(copyButtonTitle).toBeNull();
+  1589 | 
+  1590 |     const tooltipText = await orders.tooltip.textContent();
+  1591 |     expect(tooltipText).toMatch(/copy|kopiuj|copiar|kopieren/i);
+  1592 |   });
+  1593 | 
+  1594 |   test(`TC:18789 - [Pest filter] Verify product filter by pest on orders page`, async ({ page }) => {
+  1595 |     const user = await createUser({ page, roles: ['Grower', 'Orderer', 'Admin', 'Advisor', 'Basic'] });
+  1596 |     userIdsToDelete.push(user.userId);
+  1597 |     await addUserToEnterprise('958305f4-5a85-4331-a75f-072414b35bdb', user.userId);
+  1598 |     await restoreSession(page, user.refreshToken);
+  1599 |     await page.reload();
+  1600 |     await expect(corpnav.userIcon).toBeVisible({ timeout: 20000 });
+  1601 | 
+  1602 |     await page.goto(urls.orderList);
+  1603 |     await expect(orders.createOrderButton).toBeVisible();
+  1604 |     await ordersPage.openCreateOrderForm(orders, page);
+  1605 | 
+  1606 |     await orders.addProductButton.click();
+  1607 |     await expect(orders.productModal).toBeVisible();
+  1608 | 
+  1609 |     const initialProductCount = await orders.productModalProductLabels.count();
+  1610 |     expect(initialProductCount).toBeGreaterThan(0);
+  1611 | 
+  1612 |     await expect(orders.pestFilterSection).toBeVisible();
+  1613 | 
+  1614 |     const selectedPestExists = await orders.selectedPestFilter.isVisible().catch(() => false);
+  1615 |     expect(selectedPestExists).toBe(false);
+  1616 | 
+  1617 |     const aphidsPest = orders.pestFilterButton('Aphids');
+  1618 |     const aphidsExists = await aphidsPest.isVisible().catch(() => false);
+  1619 |     if (aphidsExists) {
+  1620 |       await aphidsPest.click();
+  1621 |     } else {
+  1622 |       await orders.pestFilterButtons.first().click();
+  1623 |     }
+  1624 | 
+  1625 |     await expect(orders.selectedPestFilter).toBeVisible();
+  1626 |     const selectedPestText = await orders.selectedPestFilter.textContent();
+  1627 |     expect(selectedPestText).toContain('Aphids');
+  1628 | 
+  1629 |     const filteredProductCount = await orders.productModalProductLabels.count();
+  1630 |     expect(filteredProductCount).toBeLessThanOrEqual(initialProductCount);
+  1631 | 
+  1632 |     await orders.productModalSearchInput.fill('Aphidalia');
+  1633 |     await page.waitForTimeout(500);
+  1634 | 
+  1635 |     const searchResults = await orders.productModalProductLabels.count();
+  1636 |     expect(searchResults).toBeGreaterThan(0);
+  1637 | 
+  1638 |     await orders.productModalSearchInput.clear();
+  1639 | 
+  1640 |     await orders.productModalSearchInput.fill('Capsanem');
+  1641 |     await expect(orders.productModalProductLabels).toHaveCount(0);
+  1642 | 
+  1643 |     await orders.productModalSearchInput.clear();
+  1644 | 
+  1645 |     await orders.pestFilterClearButton.click();
+  1646 |     await expect(orders.productModalProductLabels).toHaveCount(initialProductCount);
+  1647 | 
+  1648 |     const selectedPestAfterClear = await orders.selectedPestFilter.isVisible().catch(() => false);
+  1649 |     expect(selectedPestAfterClear).toBe(false);
+  1650 | 
+  1651 |     const showMoreButton = await orders.pestFilterShowMore.isVisible().catch(() => false);
+  1652 |     if (showMoreButton) {
+```

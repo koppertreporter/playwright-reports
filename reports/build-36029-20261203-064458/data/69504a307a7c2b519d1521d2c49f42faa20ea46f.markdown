@@ -1,0 +1,290 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:13408 - [Order Note] - Check user can edit order note before deadline has passed
+- Location: playwright/specs/planner_2.spec.ts:2070:7
+
+# Error details
+
+```
+Error: Expected the note to be empty in Orders page after removal
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: ""
+Received: "Initial note 1796273615825"
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeKiYOjFY
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeKiYOjFY!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  2107 | 
+  2108 |     const orderNumberText = await orderNumberElement.textContent();
+  2109 |     const orderNumberMatch = orderNumberText?.match(/(#[A-Z0-9]+-SO\d+)/i);
+  2110 |     expect(orderNumberMatch, 'Expected to find order number in order details modal').toBeTruthy();
+  2111 |     const orderNumber = orderNumberMatch![1];
+  2112 | 
+  2113 |     await expect(planner.orderDetailsModalOrderNotesTextarea).toBeVisible({ timeout: 10000 });
+  2114 | 
+  2115 |     const timestamp = Date.now();
+  2116 |     const initialNoteText = `Initial note ${timestamp}`;
+  2117 | 
+  2118 |     await planner.orderDetailsModalOrderNotesTextarea.click();
+  2119 |     await planner.orderDetailsModalOrderNotesTextarea.fill('Test');
+  2120 |     await planner.orderDetailsModalOrderNotesTextarea.fill('');
+  2121 | 
+  2122 |     await expect(planner.orderDetailsModalCancelButton).toBeVisible({ timeout: 10000 });
+  2123 |     await planner.orderDetailsModalCancelButton.click();
+  2124 | 
+  2125 |     const leaveGuardModal = planner.leaveGuardModal;
+  2126 |     const leaveGuardVisible = await leaveGuardModal.isVisible().catch(() => false);
+  2127 |     if (leaveGuardVisible) {
+  2128 |       await planner.leaveGuardDiscardButton.click();
+  2129 |     }
+  2130 | 
+  2131 |     await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  2132 | 
+  2133 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2134 | 
+  2135 |     await cubeIcon.scrollIntoViewIfNeeded();
+  2136 |     await cubeIcon.click();
+  2137 | 
+  2138 |     const modalVisible2 = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  2139 |     const popupVisible2 = await planner.dateHeaderPopup.isVisible({ timeout: 1000 }).catch(() => false);
+  2140 | 
+  2141 |     if (popupVisible2 && !modalVisible2) {
+  2142 |       const openButton2 = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i }).first();
+  2143 |       await expect(openButton2).toBeVisible({ timeout: 10000 });
+  2144 |       await openButton2.click();
+  2145 |     }
+  2146 | 
+  2147 |     await expect(planner.orderDetailsModal).toBeVisible({ timeout: 10000 });
+  2148 | 
+  2149 |     await planner.orderDetailsModalOrderNotesTextarea.click();
+  2150 |     await planner.orderDetailsModalOrderNotesTextarea.clear();
+  2151 |     await planner.orderDetailsModalOrderNotesTextarea.fill(initialNoteText);
+  2152 |     await expect(planner.orderDetailsModalOrderNotesTextarea).toHaveValue(initialNoteText);
+  2153 | 
+  2154 |     const initialValue = await planner.orderDetailsModalOrderNotesTextarea.inputValue();
+  2155 |     expect(initialValue, 'Expected initial note text to be entered in the field').toBe(initialNoteText);
+  2156 | 
+  2157 |     await expect(planner.orderDetailsModalSaveButton).toBeVisible({ timeout: 10000 });
+  2158 |     await expect(planner.orderDetailsModalSaveButton).toBeEnabled({ timeout: 10000 });
+  2159 |     await planner.orderDetailsModalSaveButton.click();
+  2160 | 
+  2161 |     await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  2162 |     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  2163 | 
+  2164 |     await cubeIcon.scrollIntoViewIfNeeded();
+  2165 |     await cubeIcon.click();
+  2166 | 
+  2167 |     const modalVisible3 = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  2168 |     const popupVisible3 = await planner.dateHeaderPopup.isVisible({ timeout: 1000 }).catch(() => false);
+  2169 | 
+  2170 |     if (popupVisible3 && !modalVisible3) {
+  2171 |       const openButton3 = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i }).first();
+  2172 |       await expect(openButton3).toBeVisible({ timeout: 10000 });
+  2173 |       await openButton3.click();
+  2174 |     }
+  2175 | 
+  2176 |     await expect(planner.orderDetailsModal).toBeVisible({ timeout: 10000 });
+  2177 |     await expect(planner.orderDetailsModalOrderNotesTextarea).toBeVisible({ timeout: 10000 });
+  2178 | 
+  2179 |     const savedNoteValue = await planner.orderDetailsModalOrderNotesTextarea.inputValue();
+  2180 |     expect(savedNoteValue, 'Expected note to be saved').toBe(initialNoteText);
+  2181 | 
+  2182 |     await planner.orderDetailsModalOrderNotesTextarea.click();
+  2183 |     await planner.orderDetailsModalOrderNotesTextarea.clear();
+  2184 | 
+  2185 |     const clearedValue = await planner.orderDetailsModalOrderNotesTextarea.inputValue();
+  2186 |     expect(clearedValue, 'Expected text to be removed from the order note').toBe('');
+  2187 | 
+  2188 |     await expect(planner.orderDetailsModalSaveButton).toBeVisible({ timeout: 10000 });
+  2189 |     await expect(planner.orderDetailsModalSaveButton).toBeEnabled({ timeout: 10000 });
+  2190 |     await planner.orderDetailsModalSaveButton.click();
+  2191 | 
+  2192 |     await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  2193 | 
+  2194 |     await page.goto(urls.orderList);
+  2195 |     await expect(orders.pageTitle).toBeVisible({ timeout: 30000 });
+  2196 | 
+  2197 |     const orderRow = await ordersPage.showOrderRowByNumber(page, orders, orderNumber);
+  2198 |     await expect(orderRow).toBeVisible({ timeout: 30000 });
+  2199 | 
+  2200 |     const viewDetailsButton = orders.viewDetailsButtonInRow(orderRow);
+  2201 |     await viewDetailsButton.click();
+  2202 | 
+  2203 |     await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 30000 });
+  2204 |     await expect(orders.orderNotesTextarea).toBeVisible({ timeout: 10000 });
+  2205 | 
+  2206 |     const finalNoteValue = await orders.orderNotesTextarea.inputValue();
+> 2207 |     expect(finalNoteValue, 'Expected the note to be empty in Orders page after removal').toBe('');
+       |                                                                                          ^ Error: Expected the note to be empty in Orders page after removal
+  2208 |   });
+  2209 | 
+  2210 |   test(`TC:13409 - [Order Note] Check user can't edit order note after deadline has passed`, async ({ page }) => {
+  2211 |     // This test relies on static data (existing orders with passed deadlines).
+  2212 |     // The test finds a date in the past that has orders, opens the order, and verifies the Edit button is disabled.
+  2213 | 
+  2214 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  2215 |     userIdsToDelete.push(user.userId);
+  2216 | 
+  2217 |     await page.goto(urls.orderPlanner);
+  2218 |     await plannerPage.switchOrderMode(page, true);
+  2219 |     await plannerPage.ensureMatrixHasProducts(page);
+  2220 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2221 | 
+  2222 |     // Wait for the planner to fully load
+  2223 |     await page.waitForTimeout(3000);
+  2224 | 
+  2225 |     // Look for date headers with order indicators (cube icons)
+  2226 |     const orderIndicatorsCount = await planner.dateHeadersWithOrderIndicator.count();
+  2227 | 
+  2228 |     if (orderIndicatorsCount === 0) {
+  2229 |       test.skip(true, 'No orders found. This test requires static data - an order that exists with a passed deadline.');
+  2230 |       return;
+  2231 |     }
+  2232 | 
+  2233 |     // Find a date header with orders that is in the PAST
+  2234 |     // data-testid format: "date-header:DD-MM" where DD is day, MM is month
+  2235 |     const today = new Date();
+  2236 |     let pastDateHeader = null;
+  2237 | 
+  2238 |     const allDateHeadersWithOrders = await planner.dateHeadersWithOrderIndicator.all();
+  2239 |     for (const header of allDateHeadersWithOrders) {
+  2240 |       const testId = await header.getAttribute('data-testid');
+  2241 |       if (testId) {
+  2242 |         // Parse date from testid like "date-header:17-02"
+  2243 |         const match = testId.match(/date-header:(\d+)-(\d+)/);
+  2244 |         if (match) {
+  2245 |           const day = parseInt(match[1]);
+  2246 |           const month = parseInt(match[2]);
+  2247 |           const year = today.getFullYear();
+  2248 |           const headerDate = new Date(
+  2249 |             `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`,
+  2250 |           );
+  2251 | 
+  2252 |           if (headerDate < today) {
+  2253 |             pastDateHeader = header;
+  2254 |             break;
+  2255 |           }
+  2256 |         }
+  2257 |       }
+  2258 |     }
+  2259 | 
+  2260 |     if (!pastDateHeader) {
+  2261 |       test.skip(true, 'No orders with past deadlines found. All orders are in the future.');
+  2262 |       return;
+  2263 |     }
+  2264 | 
+  2265 |     // Click the cube icon in the past date header to open the popover with order list
+  2266 |     const cubeIcon = pastDateHeader.locator('svg[viewBox="0 0 48 48"]');
+  2267 |     await cubeIcon.click();
+  2268 | 
+  2269 |     // Wait for popover animation
+  2270 |     await page.waitForTimeout(1500);
+  2271 | 
+  2272 |     // Look for the popover by finding the distinctive text it contains
+  2273 |     const popoverText = page.getByText('There are multiple orders on this day');
+  2274 |     const popoverVisible = await popoverText.isVisible({ timeout: 5000 }).catch(() => false);
+  2275 | 
+  2276 |     if (!popoverVisible) {
+  2277 |       test.skip(true, 'Popover with orders did not appear when clicking order indicator');
+  2278 |       return;
+  2279 |     }
+  2280 | 
+  2281 |     // Look for "Open" buttons within or near the popover
+  2282 |     const openButtons = page.getByRole('button', { name: /^Open$/i });
+  2283 |     const openButtonCount = await openButtons.count();
+  2284 | 
+  2285 |     if (openButtonCount === 0) {
+  2286 |       test.skip(true, 'No Open buttons found in popover');
+  2287 |       return;
+  2288 |     }
+  2289 | 
+  2290 |     // Click the first "Open" button to navigate to the order details page
+  2291 |     await openButtons.first().click();
+  2292 | 
+  2293 |     // Wait for navigation to the order details page
+  2294 |     await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+  2295 | 
+  2296 |     // Wait for the page to fully render
+  2297 |     await page.waitForTimeout(2000);
+  2298 | 
+  2299 |     // Verify we're on the order details page - check for the Edit button
+  2300 |     const editButton = page.getByRole('button', { name: /edit/i });
+  2301 |     const editButtonVisible = await editButton.isVisible({ timeout: 10000 }).catch(() => false);
+  2302 | 
+  2303 |     if (!editButtonVisible) {
+  2304 |       test.skip(true, 'Order details page did not load properly or Edit button not found');
+  2305 |       return;
+  2306 |     }
+  2307 | 
+```

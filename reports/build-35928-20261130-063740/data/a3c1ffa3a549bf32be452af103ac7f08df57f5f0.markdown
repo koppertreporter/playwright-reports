@@ -1,0 +1,237 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_3.spec.ts >> Planner - Product Availability >> TC:16272 - [Shipping method selection] Check that shipping method dropdown is disabled for locked orders
+- Location: playwright/specs/planner_3.spec.ts:2956:7
+
+# Error details
+
+```
+TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.ant-tooltip-inner[role="tooltip"]:visible, .ant-popover-inner[role="tooltip"]:visible, .ant-popover-inner:visible, .ant-tooltip-inner:visible').filter({ has: locator('button').filter({ hasText: /^Open$/i }) }).first().locator('div').filter({ hasText: /#\s*NL6-SO00362470\b/i }).first().getByRole('button', { name: /^Open$/i }).first()
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeGgWmnQQ
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeGgWmnQQ!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e56]: Overview
+          - generic [ref=e58]: Spot trends and access your advisor's insights
+          - img [ref=e60]
+        - generic [ref=e62] [cursor=pointer]:
+          - img [ref=e64]
+          - generic [ref=e67]: Order
+          - generic [ref=e69]: View, place and manage orders
+          - img [ref=e71]
+        - generic [ref=e73] [cursor=pointer]:
+          - img [ref=e75]
+          - generic [ref=e79]: Knowledge
+          - generic [ref=e81]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Scout
+          - generic [ref=e91]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e93]
+        - generic [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Organization
+          - generic [ref=e101]: Manage team members and their access to locations
+          - img [ref=e103]
+        - generic [ref=e105] [cursor=pointer]:
+          - img [ref=e107]
+          - generic [ref=e112]: Admin
+          - generic [ref=e114]: Manage user access, settings and Koppert One configurations
+          - img [ref=e116]
+  - button "Feedback" [ref=e118] [cursor=pointer]:
+    - generic [ref=e120]: Feedback
+```
+
+# Test source
+
+```ts
+  2993 |       ).toBeVisible({ timeout: 10000 });
+  2994 | 
+  2995 |       const shippingMethodDropdown = orders.shippingMethodDropdown;
+  2996 |       await expect(shippingMethodDropdown, 'Shipping method dropdown should be visible').toBeVisible({
+  2997 |         timeout: 10000,
+  2998 |       });
+  2999 | 
+  3000 |       const isShippingDisabled = await shippingMethodDropdown.evaluate((el) => {
+  3001 |         return (
+  3002 |           el.classList.contains('rc-select-disabled') ||
+  3003 |           el.classList.contains('ant-select-disabled') ||
+  3004 |           el.hasAttribute('disabled') ||
+  3005 |           el.querySelector('.rc-select-disabled') !== null ||
+  3006 |           el.querySelector('.ant-select-disabled') !== null
+  3007 |         );
+  3008 |       });
+  3009 | 
+  3010 |       expect(
+  3011 |         isShippingDisabled,
+  3012 |         'Shipping method dropdown should be disabled on order details page for locked order',
+  3013 |       ).toBeTruthy();
+  3014 |     });
+  3015 | 
+  3016 |     const dateHeaders =
+  3017 |       await test.step('Step 4: Navigate to Planner and try to find the order in past weeks', async () => {
+  3018 |         await page.goto(urls.planner);
+  3019 |         await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  3020 | 
+  3021 |         const startWeekPicker = planner.startWeekPickerInput;
+  3022 |         const startWeekPickerVisible = await startWeekPicker.isVisible().catch(() => false);
+  3023 | 
+  3024 |         if (startWeekPickerVisible) {
+  3025 |           await startWeekPicker.click();
+  3026 |           await expect(planner.weekPickerCalendar).toBeVisible({ timeout: 10000 });
+  3027 | 
+  3028 |           const showRecentWeeksButton = planner.weekPickerShowRecentWeeks;
+  3029 |           const showRecentVisible = await showRecentWeeksButton.isVisible().catch(() => false);
+  3030 | 
+  3031 |           if (showRecentVisible) {
+  3032 |             await showRecentWeeksButton.click();
+  3033 |             await page.waitForTimeout(2000);
+  3034 | 
+  3035 |             await page.keyboard.press('Escape');
+  3036 |             await page.waitForTimeout(1000);
+  3037 | 
+  3038 |             const calendarStillVisible = await planner.weekPickerCalendar.isVisible().catch(() => false);
+  3039 |             if (calendarStillVisible) {
+  3040 |               await page.click('body', { position: { x: 10, y: 10 } });
+  3041 |               await page.waitForTimeout(500);
+  3042 |             }
+  3043 | 
+  3044 |             await expect(planner.productRows.first()).toBeVisible({ timeout: 20000 });
+  3045 |           }
+  3046 |         }
+  3047 | 
+  3048 |         return await planner.dateHeadersWithOrderIndicator.all();
+  3049 |       });
+  3050 | 
+  3051 |     if (dateHeaders.length === 0) {
+  3052 |       console.log('TC:16272 - No orders visible in Planner for this locked order. Test verified on Order List only.');
+  3053 |       return;
+  3054 |     }
+  3055 | 
+  3056 |     let orderFoundInPlanner = false;
+  3057 | 
+  3058 |     for (const dateHeader of dateHeaders) {
+  3059 |       const dateHeaderTestId = await dateHeader.getAttribute('data-testid');
+  3060 |       if (!dateHeaderTestId) continue;
+  3061 | 
+  3062 |       const cubeIcon = planner.dateHeaderCubeIcon(dateHeaderTestId);
+  3063 |       const iconVisible = await cubeIcon.isVisible().catch(() => false);
+  3064 |       if (!iconVisible) continue;
+  3065 | 
+  3066 |       await cubeIcon.click();
+  3067 |       // A day with a single order opens its details right away; only a day with several lists them in a popup.
+  3068 |       await expect(planner.dateHeaderPopup.or(planner.orderDetailsModal)).toBeVisible({ timeout: 10000 });
+  3069 | 
+  3070 |       let isLockedOrderOpen = false;
+  3071 |       if (await planner.orderDetailsModal.isVisible()) {
+  3072 |         const modalOrderNumber = (await planner.orderDetailsModalOrderNumberText.textContent()) || '';
+  3073 |         if (!modalOrderNumber.includes(orderNumberToCheck)) {
+  3074 |           await planner.orderDetailsModalCloseIcon.click();
+  3075 |           await expect(planner.orderDetailsModal).not.toBeVisible({ timeout: 10000 });
+  3076 |           continue;
+  3077 |         }
+  3078 |         isLockedOrderOpen = true;
+  3079 |       }
+  3080 | 
+  3081 |       const popupText = isLockedOrderOpen ? '' : await planner.dateHeaderPopup.textContent();
+  3082 |       if (!isLockedOrderOpen && !popupText) {
+  3083 |         await page.keyboard.press('Escape');
+  3084 |         continue;
+  3085 |       }
+  3086 | 
+  3087 |       if (isLockedOrderOpen || popupText!.includes(orderNumberToCheck)) {
+  3088 |         orderFoundInPlanner = true;
+  3089 |         console.log(`TC:16272 - Found the locked order in Planner: #${orderNumberToCheck}`);
+  3090 | 
+  3091 |         if (!isLockedOrderOpen) {
+  3092 |           const openButton = planner.dateHeaderPopupOpenButtonByOrderNumber(orderNumberToCheck);
+> 3093 |           await openButton.click();
+       |                            ^ TimeoutError: locator.click: Timeout 30000ms exceeded.
+  3094 |           await expect(planner.orderDetailsModal).toBeVisible({ timeout: 10000 });
+  3095 |         }
+  3096 | 
+  3097 |         await test.step('Step 5: Verify shipping method dropdown is disabled on Planner order details modal', async () => {
+  3098 |           await expect(
+  3099 |             planner.shippingMethodLabel,
+  3100 |             'Shipping method label should be visible in order details modal',
+  3101 |           ).toBeVisible({ timeout: 10000 });
+  3102 | 
+  3103 |           const disabledShippingMethod = planner.shippingMethodSelectDisabled;
+  3104 |           await expect(
+  3105 |             disabledShippingMethod,
+  3106 |             'Shipping method dropdown should be disabled for locked order in Planner',
+  3107 |           ).toBeVisible({ timeout: 10000 });
+  3108 | 
+  3109 |           const shippingMethodSelect = planner.shippingMethodSelect;
+  3110 |           const isPlannerDisabled = await shippingMethodSelect.evaluate((el) => {
+  3111 |             return el.classList.contains('rc-select-disabled') || el.hasAttribute('disabled');
+  3112 |           });
+  3113 |           expect(isPlannerDisabled, 'Shipping method select should have disabled state in Planner').toBeTruthy();
+  3114 |         });
+  3115 | 
+  3116 |         await planner.orderDetailsModalCloseIcon.click();
+  3117 |         await expect(planner.orderDetailsModal).not.toBeVisible({ timeout: 10000 });
+  3118 | 
+  3119 |         break;
+  3120 |       }
+  3121 | 
+  3122 |       // Escape does not close the multi-order popup; clicking its cube again toggles it shut.
+  3123 |       await cubeIcon.click();
+  3124 |       await expect(planner.dateHeaderPopup).not.toBeVisible({ timeout: 5000 });
+  3125 |     }
+  3126 | 
+  3127 |     if (!orderFoundInPlanner) {
+  3128 |       console.log('TC:16272 - Locked order not found in Planner view. Test verified on Order List only.');
+  3129 |     }
+  3130 |   });
+  3131 | });
+  3132 | 
+```

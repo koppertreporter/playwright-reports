@@ -1,0 +1,290 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:10132 @smoke - Check week selection functionality on "Planner" page
+- Location: playwright/specs/planner_2.spec.ts:97:7
+
+# Error details
+
+```
+Error: Expected default week range to be 12 weeks
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: 12
+Received: 11
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeLBSTwxT
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeLBSTwxT!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  20  | import { removeAllOrders } from '../helpers/api/fo';
+  21  | import { deadlineSimulationQuery } from '../helpers/utils';
+  22  | import moment from 'moment-timezone';
+  23  | import { APP_TIMEZONE } from '../fixtures/timezone';
+  24  | import { expectSelectOptionChecked, isSelectOptionChecked, selectOptionTick } from '../helpers/select.helpers';
+  25  | 
+  26  | test.describe('Planner - Week Navigation', () => {
+  27  |   let planner: ReturnType<typeof plannerSelectors>;
+  28  |   let corpnav: ReturnType<typeof corpnavSelectors>;
+  29  |   let orders: ReturnType<typeof ordersSelectors>;
+  30  |   const userIdsToDelete: string[] = [];
+  31  | 
+  32  |   const ENTERPRISE_WITH_DATA_ID = 'cfc0f4d4-ce0c-461e-ada2-d527f0e4222c';
+  33  |   const cleanedEnterprises = new Set<string>();
+  34  | 
+  35  |   async function cleanupOrdersIfNeeded(enterpriseId: string = ENTERPRISE_WITH_DATA_ID) {
+  36  |     if (cleanedEnterprises.has(enterpriseId)) return;
+  37  |     const result = await removeAllOrders(enterpriseId);
+  38  |     console.log(`Cleaned orders for ${enterpriseId}: ${result.removed.length} removed, ${result.failed.length} failed`);
+  39  |     cleanedEnterprises.add(enterpriseId);
+  40  |   }
+  41  | 
+  42  |   // Like cleanupOrdersIfNeeded, but also waits until the planner's order cache stops serving the deleted
+  43  |   // orders - see plannerPage.waitForOrderCacheToDrop. Call it with the user logged in on `page`.
+  44  |   async function cleanupOrdersAndWaitForCache(page: Page, enterpriseId: string = ENTERPRISE_WITH_DATA_ID) {
+  45  |     if (cleanedEnterprises.has(enterpriseId)) return;
+  46  |     const result = await removeAllOrders(enterpriseId);
+  47  |     console.log(`Cleaned orders for ${enterpriseId}: ${result.removed.length} removed, ${result.failed.length} failed`);
+  48  |     cleanedEnterprises.add(enterpriseId);
+  49  |     await plannerPage.waitForOrderCacheToDrop(page, enterpriseId, result.removed);
+  50  |   }
+  51  | 
+  52  |   // The planner renders a location's block only once it scrolls into view, so after a reload the blocks below
+  53  |   // the fold are empty. Narrowed to one location, the planner has a single block, always on screen.
+  54  |   async function showOnlyFirstLocation(page: Page) {
+  55  |     await planner.locationsDropdown.click();
+  56  |     await expect(planner.locationsDropdownPanel).toBeVisible({ timeout: 10000 });
+  57  |     const locationNames = await planner.locationsOptions.evaluateAll((options) =>
+  58  |       options.map((option) => (option.getAttribute('label') || option.textContent || '').replace(/✓/g, '').trim()),
+  59  |     );
+  60  |     const firstLocation = locationNames.find((name) => name && name.toLowerCase() !== 'select all');
+  61  |     expect(firstLocation, 'Expected the enterprise to have a location').toBeTruthy();
+  62  |     await page.keyboard.press('Escape');
+  63  |     await plannerPage.setLocations(page, [firstLocation!], true);
+  64  |     await page.keyboard.press('Escape').catch(() => {});
+  65  |   }
+  66  | 
+  67  |   // The search matches on the product name, but a row's textContent is the whole matrix line (latin
+  68  |   // name, units, cell values), so a term taken from it often does not occur in any product name and
+  69  |   // the search legitimately returns nothing. The name itself is in the row's test id (row:<name>).
+  70  |   async function getProductNamesFromRows(limit = 30, rows: Locator = planner.productRows): Promise<string[]> {
+  71  |     const count = Math.min(await rows.count(), limit);
+  72  |     const names: string[] = [];
+  73  | 
+  74  |     for (let i = 0; i < count; i++) {
+  75  |       const testId = (await rows.nth(i).getAttribute('data-testid')) || '';
+  76  |       const name = testId.replace(/^row:/, '').trim();
+  77  |       if (name) names.push(name);
+  78  |     }
+  79  | 
+  80  |     return names;
+  81  |   }
+  82  | 
+  83  |   test.beforeEach(async ({ page }) => {
+  84  |     planner = plannerSelectors(page);
+  85  |     corpnav = corpnavSelectors(page);
+  86  |     orders = ordersSelectors(page);
+  87  |   });
+  88  | 
+  89  |   test.afterEach(async ({ page }) => {
+  90  |     await login({ page, acceptCookies: false });
+  91  |     for (const userId of userIdsToDelete) {
+  92  |       await deleteUser(userId);
+  93  |     }
+  94  |     userIdsToDelete.length = 0;
+  95  |   });
+  96  | 
+  97  |   test(`TC:10132 @smoke - Check week selection functionality on "Planner" page`, async ({ page }) => {
+  98  |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  99  |     userIdsToDelete.push(user.userId);
+  100 | 
+  101 |     await page.goto(urls.orderPlanner);
+  102 | 
+  103 |     await plannerPage.ensureMatrixHasProducts(page);
+  104 | 
+  105 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  106 | 
+  107 |     await expect(planner.startWeekPickerInput).toBeVisible({ timeout: 10000 });
+  108 |     await expect(planner.endWeekPickerInput).toBeVisible({ timeout: 10000 });
+  109 | 
+  110 |     const initialWeekRange = await plannerPage.getCurrentWeekRange(page);
+  111 |     expect(initialWeekRange.start).toBeTruthy();
+  112 |     expect(initialWeekRange.start).toMatch(/week \d+ - \d{4}/i);
+  113 |     expect(initialWeekRange.end).toBeTruthy();
+  114 |     expect(initialWeekRange.end).toMatch(/week \d+ - \d{4}/i);
+  115 | 
+  116 |     const initialStartWeek = await plannerPage.parseWeekValue(initialWeekRange.start);
+  117 |     const initialEndWeek = await plannerPage.parseWeekValue(initialWeekRange.end);
+  118 |     const initialWeekCount = await plannerPage.calculateWeekDifference(initialStartWeek, initialEndWeek);
+  119 | 
+> 120 |     expect(initialWeekCount, 'Expected default week range to be 12 weeks').toBe(12);
+      |                                                                            ^ Error: Expected default week range to be 12 weeks
+  121 | 
+  122 |     const initialWeekHeadersCount = await planner.weekHeaders.count();
+  123 |     expect(initialWeekHeadersCount, 'Expected week headers to be visible').toBeGreaterThan(0);
+  124 | 
+  125 |     await planner.startWeekPickerInput.click();
+  126 | 
+  127 |     await expect(planner.weekPickerCalendar).toBeVisible({ timeout: 10000 });
+  128 |     await expect(planner.weekPickerCalendarNextMonth).toBeVisible({ timeout: 5000 });
+  129 |     await expect(planner.weekPickerCalendarPrevMonth).toBeVisible({ timeout: 5000 });
+  130 | 
+  131 |     const dateCells = planner.weekPickerCalendarWeeks;
+  132 |     const dateCellsCount = await dateCells.count();
+  133 |     expect(dateCellsCount, 'Expected multiple date cells in the calendar').toBeGreaterThan(0);
+  134 | 
+  135 |     await planner.weekPickerCalendarNextMonth.click();
+  136 | 
+  137 |     await expect(planner.weekPickerCalendar).toBeVisible({ timeout: 10000 });
+  138 | 
+  139 |     await planner.weekPickerCalendarPrevMonth.click();
+  140 |     await expect(planner.weekPickerCalendar).toBeVisible({ timeout: 10000 });
+  141 | 
+  142 |     await expect(planner.weekPickerShowRecentWeeks).toBeVisible({ timeout: 5000 });
+  143 |     await expect(planner.weekPickerShowRecentWeeks).toBeEnabled({ timeout: 5000 });
+  144 | 
+  145 |     await page.locator('body').click({ position: { x: 10, y: 10 } });
+  146 |     await expect(planner.weekPickerCalendar).toBeHidden({ timeout: 5000 });
+  147 | 
+  148 |     const arrowsVisible =
+  149 |       (await planner.leftArrowButton.isVisible().catch(() => false)) &&
+  150 |       (await planner.rightArrowButton.isVisible().catch(() => false));
+  151 | 
+  152 |     if (arrowsVisible) {
+  153 |       const initialVisibleWeeks = await planner.weekHeaders.allTextContents();
+  154 | 
+  155 |       await planner.leftArrowButton.click();
+  156 | 
+  157 |       await page.waitForTimeout(500);
+  158 | 
+  159 |       const afterLeftClickWeeks = await planner.weekHeaders.allTextContents();
+  160 | 
+  161 |       const leftWeeksChanged =
+  162 |         afterLeftClickWeeks.length > 0 &&
+  163 |         initialVisibleWeeks.length > 0 &&
+  164 |         afterLeftClickWeeks[0] !== initialVisibleWeeks[0];
+  165 | 
+  166 |       expect(leftWeeksChanged, 'Expected week display to change after clicking left arrow').toBeTruthy();
+  167 | 
+  168 |       await planner.rightArrowButton.click();
+  169 | 
+  170 |       await page.waitForTimeout(500);
+  171 | 
+  172 |       const afterRightClickWeeks = await planner.weekHeaders.allTextContents();
+  173 | 
+  174 |       const rightWeeksChanged =
+  175 |         afterRightClickWeeks.length > 0 &&
+  176 |         afterLeftClickWeeks.length > 0 &&
+  177 |         afterRightClickWeeks[afterRightClickWeeks.length - 1] !== afterLeftClickWeeks[afterLeftClickWeeks.length - 1];
+  178 | 
+  179 |       expect(rightWeeksChanged, 'Expected week display to change after clicking right arrow').toBeTruthy();
+  180 |     }
+  181 | 
+  182 |     const finalWeekHeadersCount = await planner.weekHeaders.count();
+  183 |     expect(finalWeekHeadersCount, 'Expected week headers to still be displayed').toBeGreaterThan(0);
+  184 | 
+  185 |     const finalRange = await plannerPage.getCurrentWeekRange(page);
+  186 |     expect(finalRange.start).toBeTruthy();
+  187 |     expect(finalRange.start).toMatch(/week \d+ - \d{4}/i);
+  188 |     expect(finalRange.end).toBeTruthy();
+  189 |     expect(finalRange.end).toMatch(/week \d+ - \d{4}/i);
+  190 |   });
+  191 | 
+  192 |   test(`TC:11252 - Check 'Delivery days' on table`, async ({ page }) => {
+  193 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  194 |     userIdsToDelete.push(user.userId);
+  195 | 
+  196 |     await page.goto(urls.orderPlanner);
+  197 | 
+  198 |     await plannerPage.switchOrderMode(page, true);
+  199 |     // The delivery day columns are checked for cells to order in, which a leftover row whose lead time closes
+  200 |     // every visible date does not have.
+  201 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  202 | 
+  203 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  204 | 
+  205 |     const dateHeaders = planner.dateHeaders;
+  206 |     const dateHeadersCount = await dateHeaders.count();
+  207 |     expect(dateHeadersCount, 'Expected delivery day date headers to be visible').toBeGreaterThan(0);
+  208 | 
+  209 |     const hasWeekDay = await dateHeaders.evaluateAll((headers) => {
+  210 |       return headers.some((header) => {
+  211 |         const text = header.textContent || '';
+  212 |         return /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(text);
+  213 |       });
+  214 |     });
+  215 | 
+  216 |     expect(hasWeekDay, 'Expected at least one date header to contain a weekday name').toBeTruthy();
+  217 | 
+  218 |     const allHeadersText = await dateHeaders.allTextContents();
+  219 |     const weekdayHeaders = allHeadersText.filter((text) => /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(text));
+  220 |     expect(weekdayHeaders.length, 'Expected weekday headers to be present').toBeGreaterThan(0);
+```

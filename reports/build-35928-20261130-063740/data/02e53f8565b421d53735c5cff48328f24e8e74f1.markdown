@@ -1,0 +1,306 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: lagBuster.spec.ts >> Planner - Lag Buster >> TC:14331 - Check if 'Your changes were discarded' modal appears after order Creating + Editing + Deleting for the SAME location
+- Location: playwright/specs/lagBuster.spec.ts:1398:7
+
+# Error details
+
+```
+TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('input[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-16"]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Scout" [ref=e21] [cursor=pointer]:
+        - link "Scout" [ref=e23]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e24] [cursor=pointer]:
+        - link "Organization" [ref=e26]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e27] [cursor=pointer]:
+        - link "Admin" [ref=e29]:
+          - /url: /apps/admin
+    - generic [ref=e30]:
+      - generic [ref=e31]: AGRICOLA SUAGO, S.L.
+      - generic [ref=e32] [cursor=pointer]:
+        - img "user" [ref=e33]:
+          - img [ref=e34]
+        - text: Superuser for autotests
+  - generic [ref=e36]:
+    - complementary [ref=e38]:
+      - menu [ref=e40]:
+        - menuitem "swap Side Effects" [ref=e41] [cursor=pointer]:
+          - img "swap" [ref=e42]:
+            - img [ref=e43]
+          - link "Side Effects" [ref=e46]:
+            - /url: /apps/protect/side-effects
+        - menuitem "Visit reports" [ref=e47] [cursor=pointer]:
+          - img [ref=e48]
+          - link "Visit reports" [ref=e54]:
+            - /url: /apps/protect/visit-reports
+        - menuitem "search Solution finder" [ref=e55] [cursor=pointer]:
+          - img "search" [ref=e56]:
+            - img [ref=e57]
+          - link "Solution finder" [ref=e60]:
+            - /url: /apps/protect/solution-finder
+      - generic [ref=e61] [cursor=pointer]:
+        - menu [ref=e62]:
+          - menuitem "Info center" [ref=e63]:
+            - img [ref=e65]
+            - link "Info center" [ref=e72]:
+              - /url: https://koppertone.productfruits.help/en
+              - generic [ref=e73]: Info center
+              - img [ref=e74]
+        - img "left" [ref=e77]:
+          - img [ref=e78]
+    - main [ref=e80]:
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - generic [ref=e85]: Beneficial
+            - button "Select product" [ref=e86] [cursor=pointer]:
+              - generic [ref=e87]: Select product
+          - generic [ref=e88]:
+            - generic [ref=e90]: Active ingredient
+            - button "Select product" [ref=e91] [cursor=pointer]:
+              - generic [ref=e92]: Select product
+        - generic [ref=e93]:
+          - generic "Side Effects" [ref=e97]
+          - generic [ref=e98]:
+            - generic [ref=e100]:
+              - img [ref=e103]
+              - generic [ref=e105]: Nothing has been selected yet
+              - generic [ref=e106]: Select one or more beneficials and active ingredients to show side effects.
+            - button "Digital Assistant" [ref=e108] [cursor=pointer]:
+              - img [ref=e109]
+              - generic [ref=e114]: Digital Assistant
+          - generic [ref=e117]: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  1374 |     await noteTextarea.click();
+  1375 |     await noteTextarea.fill(testNote);
+  1376 |     await page2.waitForTimeout(500);
+  1377 |     await expect(planner2.orderDetailsModalSaveButton).toBeEnabled({ timeout: 10000 });
+  1378 |     await planner2.orderDetailsModalSaveButton.click();
+  1379 |     await page2.waitForTimeout(3000);
+  1380 | 
+  1381 |     // Client 1 opens the same order's details and sees the note saved by Client 2.
+  1382 |     await openOrderDetailsModalForDate(page, planner, location1, order1.dateKey);
+  1383 |     const noteTextareaC1 = planner.orderDetailsModalOrderNotesTextarea;
+  1384 |     await expect(noteTextareaC1, 'Order note textarea should be visible on Client 1').toBeVisible({ timeout: 10000 });
+  1385 |     await expect(async () => {
+  1386 |       const value = await noteTextareaC1.inputValue();
+  1387 |       expect(value, 'Changes from Client 2 should sync to Client 1').toContain(testNote);
+  1388 |     }).toPass({ timeout: 30000 });
+  1389 | 
+  1390 |     // Multi-context trace recording can surface ENOENT errors when closing context2 mid-test.
+  1391 |     try {
+  1392 |       await Promise.race([context2.close(), new Promise((resolve) => setTimeout(resolve, 5000))]);
+  1393 |     } catch {
+  1394 |       // Ignore; the test's assertions have already passed.
+  1395 |     }
+  1396 |   });
+  1397 | 
+  1398 |   test(`TC:14331 - Check if 'Your changes were discarded' modal appears after order Creating + Editing + Deleting for the SAME location`, async ({
+  1399 |     page,
+  1400 |     browser,
+  1401 |   }) => {
+  1402 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1403 |     userIdsToDelete.push(user1.userId);
+  1404 |     // Deleted orders stay in the planner's order cache for a while; cells read from them vanish mid-test.
+  1405 |     await cleanupOrdersAndWaitForCache(page);
+  1406 | 
+  1407 |     await page.goto(urls.orderPlanner);
+  1408 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  1409 |     await page.waitForTimeout(3000);
+  1410 | 
+  1411 |     const locationName = await selectSingleLocation(page, planner);
+  1412 | 
+  1413 |     await plannerPage.switchOrderMode(page, true);
+  1414 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1415 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1416 |     await page.waitForTimeout(2000);
+  1417 | 
+  1418 |     const { context2, page2, planner2 } = await setupClient2(browser, user1, locationName);
+  1419 | 
+  1420 |     const allInputs = planner.orderableInputs;
+  1421 |     const inputCount = await allInputs.count();
+  1422 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  1423 | 
+  1424 |     // Products advertise different delivery days, so the first product with an editable cell is not
+  1425 |     // necessarily one with five of them. Group the editable cells by product and take a product that
+  1426 |     // actually has enough, instead of committing to whichever row came first.
+  1427 |     const cellsByProduct = new Map<string, string[]>();
+  1428 | 
+  1429 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  1430 |       const tempInput = allInputs.nth(i);
+  1431 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  1432 |       if (!isEditable) continue;
+  1433 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  1434 |       if (isDisabled) continue;
+  1435 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  1436 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  1437 |       if (!productMatch) continue;
+  1438 |       const cells = cellsByProduct.get(productMatch[1]) ?? [];
+  1439 |       cells.push(testId);
+  1440 |       cellsByProduct.set(productMatch[1], cells);
+  1441 |     }
+  1442 | 
+  1443 |     const productWithEnoughCells = [...cellsByProduct.entries()].find(([, cells]) => cells.length >= 5);
+  1444 |     expect(
+  1445 |       productWithEnoughCells,
+  1446 |       `Expected a product with at least 5 editable cells, found ${JSON.stringify(
+  1447 |         [...cellsByProduct].map(([name, cells]) => `${name}:${cells.length}`),
+  1448 |       )}`,
+  1449 |     ).toBeTruthy();
+  1450 | 
+  1451 |     const orderCells = productWithEnoughCells![1];
+  1452 | 
+  1453 |     const input1 = page.locator(`input[data-testid="${orderCells[0]}"]`);
+  1454 |     await input1.scrollIntoViewIfNeeded();
+  1455 |     const savedVal31 = (await input1.inputValue()).trim();
+  1456 |     const fillVal31 = String((parseInt(savedVal31 || '0', 10) || 0) + 10);
+  1457 |     await input1.click();
+  1458 |     await input1.fill(fillVal31);
+  1459 |     await input1.press('Tab');
+  1460 |     await page.waitForTimeout(1000);
+  1461 | 
+  1462 |     await plannerPage.clickOrderButton(page);
+  1463 |     await page.waitForTimeout(1000);
+  1464 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  1465 |     await planner.orderConfirmationModalConfirmButton.click();
+  1466 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  1467 |     await page.waitForTimeout(3000);
+  1468 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1469 |     await page.waitForTimeout(2000);
+  1470 | 
+  1471 |     // Client 2 edits the cell Client 1 orders next: since portal PR 4258 (v1.19.0) an update discards only the
+  1472 |     // unsaved cells whose server value moved, so an edit in a cell Client 1 leaves alone is kept, with no modal.
+  1473 |     const targetInputClient2 = page2.locator(`input[data-testid="${orderCells[2]}"]`);
+> 1474 |     await targetInputClient2.scrollIntoViewIfNeeded();
+       |                              ^ TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+  1475 |     await targetInputClient2.click();
+  1476 |     await targetInputClient2.fill('999');
+  1477 |     await page2.waitForTimeout(1000);
+  1478 | 
+  1479 |     const input2 = page.locator(`input[data-testid="${orderCells[2]}"]`);
+  1480 |     await input2.scrollIntoViewIfNeeded();
+  1481 |     const currentVal2 = (await input2.inputValue()).trim();
+  1482 |     const fillVal2 = currentVal2 === '77' ? '88' : '77';
+  1483 |     await input2.click();
+  1484 |     await input2.fill(fillVal2);
+  1485 |     await input2.press('Tab');
+  1486 |     await page.waitForTimeout(1000);
+  1487 | 
+  1488 |     const input3 = page.locator(`input[data-testid="${orderCells[3]}"]`);
+  1489 |     await input3.scrollIntoViewIfNeeded();
+  1490 |     const currentVal3 = (await input3.inputValue()).trim();
+  1491 |     const fillVal3 = currentVal3 === '333' ? '444' : '333';
+  1492 |     await input3.click();
+  1493 |     await input3.fill(fillVal3);
+  1494 |     await input3.press('Tab');
+  1495 |     await page.waitForTimeout(1000);
+  1496 | 
+  1497 |     await plannerPage.clickOrderButton(page);
+  1498 |     await page.waitForTimeout(1000);
+  1499 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  1500 |     await planner.orderConfirmationModalConfirmButton.click();
+  1501 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  1502 |     await page.waitForTimeout(3000);
+  1503 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1504 |     await page.waitForTimeout(2000);
+  1505 | 
+  1506 |     await verifyDiscardedModal(page2, planner2, locationName);
+  1507 | 
+  1508 |     const client2ValueAfterDiscard = await targetInputClient2.inputValue();
+  1509 |     expect(client2ValueAfterDiscard, 'Client 2 unsaved value should be discarded').not.toBe('999');
+  1510 | 
+  1511 |     await expect(page2.locator(`input[data-testid="${orderCells[2]}"]`)).toHaveValue(fillVal2, { timeout: 30000 });
+  1512 |     await expect(page2.locator(`input[data-testid="${orderCells[3]}"]`)).toHaveValue(fillVal3, { timeout: 30000 });
+  1513 | 
+  1514 |     await context2.close();
+  1515 |   });
+  1516 | 
+  1517 |   test(`TC:14332 - Check 'Your changes were discarded' modal + Add product for the SAME location`, async ({
+  1518 |     page,
+  1519 |     browser,
+  1520 |   }) => {
+  1521 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1522 |     userIdsToDelete.push(user1.userId);
+  1523 | 
+  1524 |     await page.goto(urls.orderPlanner);
+  1525 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  1526 |     await page.waitForTimeout(3000);
+  1527 | 
+  1528 |     const locationName = await selectSingleLocation(page, planner);
+  1529 | 
+  1530 |     await plannerPage.switchOrderMode(page, true);
+  1531 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1532 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1533 |     await page.waitForTimeout(2000);
+  1534 | 
+  1535 |     const { context2, page2, planner2 } = await setupClient2(browser, user1, locationName);
+  1536 | 
+  1537 |     const allInputs = planner.orderableInputs;
+  1538 |     const inputCount = await allInputs.count();
+  1539 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  1540 | 
+  1541 |     let product1TestId = '';
+  1542 |     let product1Value = '';
+  1543 |     let product2TestId = '';
+  1544 |     let product2Value = '';
+  1545 |     let productNameFromTestId = '';
+  1546 | 
+  1547 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  1548 |       const tempInput = allInputs.nth(i);
+  1549 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  1550 |       if (!isEditable) continue;
+  1551 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  1552 |       if (isDisabled) continue;
+  1553 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  1554 |       if (!testId) continue;
+  1555 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  1556 |       if (!productMatch) continue;
+  1557 |       if (!productNameFromTestId) productNameFromTestId = productMatch[1];
+  1558 |       if (testId.includes(productNameFromTestId)) {
+  1559 |         if (!product1TestId) {
+  1560 |           product1TestId = testId;
+  1561 |           product1Value = (await tempInput.inputValue()).trim();
+  1562 |         } else if (!product2TestId) {
+  1563 |           product2TestId = testId;
+  1564 |           product2Value = (await tempInput.inputValue()).trim();
+  1565 |           break;
+  1566 |         }
+  1567 |       }
+  1568 |     }
+  1569 |     expect(product1TestId, 'Expected to find first editable cell').toBeTruthy();
+  1570 |     expect(product2TestId, 'Expected to find second editable cell').toBeTruthy();
+  1571 | 
+  1572 |     const newValue1 = product1Value === '3' ? '10' : '3';
+  1573 |     const product1Input = page.locator(`input[data-testid="${product1TestId}"]`);
+  1574 |     await product1Input.scrollIntoViewIfNeeded();
+```

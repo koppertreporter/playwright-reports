@@ -1,0 +1,257 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17700 - [Extra data on list] verify order info in Orders list overview
+- Location: playwright/specs/orders.spec.ts:1218:7
+
+# Error details
+
+```
+Error: Amount missing on #NL6-SO00362560
+
+expect(received).toBeTruthy()
+
+Received: ""
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudegRhkqNP
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudegRhkqNP!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  309 |     await expect(orders.deliveryDateCell(row)).toBeVisible();
+  310 |     const dateText = (await orders.deliveryDateCell(row).textContent())?.trim() || '';
+  311 |     expect(dateText).toMatch(/^\d+\s+\w+\s+\d{4}$|\d{1,2}\/\d{1,2}\/\d{4}/);
+  312 | 
+  313 |     await expect(orders.orderNrCell(row)).toBeVisible();
+  314 |     const nrText = (await orders.orderNrCell(row).textContent())?.trim() || '';
+  315 |     expect(nrText).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  316 | 
+  317 |     const loc = orders.locationCell(row);
+  318 |     await expect(loc).toBeVisible();
+  319 |     const locText = (await loc.textContent())?.trim() || '';
+  320 |     expect(locText).toBeTruthy();
+  321 | 
+  322 |     await expect(orders.viewDetailsButtonInRow(row)).toBeVisible();
+  323 |   },
+  324 | 
+  325 |   async scanFewRowsForReferenceDashAndAmountNA(orders: ReturnType<typeof ordersSelectors>, rowsToScan = 5) {
+  326 |     const rows = await orders.orderRows.all();
+  327 |     expect(rows.length).toBeGreaterThan(0);
+  328 | 
+  329 |     const scan = rows.slice(0, Math.min(rowsToScan, rows.length));
+  330 |     const statusRe = /(Open|Delivered|Invoiced|Cancelled|Released|Draft|N\/A)/i;
+  331 | 
+  332 |     let foundReferenceDash = false;
+  333 |     let foundAmountNA = false;
+  334 | 
+  335 |     for (const row of scan) {
+  336 |       await ordersVerification.verifyOrderListRowBasics(orders, row);
+  337 | 
+  338 |       const rowText = ((await row.textContent()) || '').replace(/\s+/g, ' ').trim();
+  339 | 
+  340 |       expect(rowText).toMatch(statusRe);
+  341 |       if (/\bN\/A\b/i.test(rowText)) foundAmountNA = true;
+  342 |       if (/(^|\s)-(\s|$)/.test(rowText)) foundReferenceDash = true;
+  343 |     }
+  344 | 
+  345 |     return { foundReferenceDash, foundAmountNA };
+  346 |   },
+  347 | 
+  348 |   async verifyStatusAndAmountOnDetails(orders: ReturnType<typeof ordersSelectors>) {
+  349 |     await expect(orders.statusValue).toBeVisible({ timeout: 20000 });
+  350 |     const statusText = ((await orders.statusValue.textContent()) || '').trim();
+  351 |     expect(statusText).toBeTruthy();
+  352 | 
+  353 |     await expect(orders.amountValue).toBeVisible({ timeout: 20000 });
+  354 |     const amountText = ((await orders.amountValue.textContent()) || '').trim();
+  355 |     expect(amountText).toBeTruthy();
+  356 | 
+  357 |     const looksZero = /^0([.,]0+)?$/.test(amountText) || /\b0([.,]00)?\b/.test(amountText);
+  358 |     if (looksZero) {
+  359 |       expect.soft(/N\/A/i.test(amountText)).toBeTruthy();
+  360 |     }
+  361 |   },
+  362 | 
+  363 |   // ADO TC:17700. Every row must satisfy the documented rules; there is no "rule not validated"
+  364 |   // outcome. The reference column is either a real reference or the "-" placeholder, the amount is
+  365 |   // either a real money value or "N/A" (and must be "N/A" whenever it is zero), and the status is
+  366 |   // one of the documented values.
+  367 |   async verifyOrdersListOverviewInfo(
+  368 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  369 |     page: Page,
+  370 |     opts?: { scanMaxRows?: number },
+  371 |   ) {
+  372 |     const scanMaxRows = opts?.scanMaxRows ?? 25;
+  373 | 
+  374 |     await expect(ordersSel.orderRows.first()).toBeVisible({ timeout: 20000 });
+  375 | 
+  376 |     const rows = await ordersSel.orderRows.all();
+  377 |     expect(rows.length).toBeGreaterThan(0);
+  378 | 
+  379 |     // Rows still on a temporary #NSO- id carry no F&O order number and no "View details" action -
+  380 |     // see firstProcessedOrderRow. Scanning them asserts columns the app deliberately leaves empty.
+  381 |     const scan: Locator[] = [];
+  382 |     for (const row of rows) {
+  383 |       if (scan.length >= scanMaxRows) break;
+  384 |       if (!/#NSO-/.test((await row.textContent()) || '')) scan.push(row);
+  385 |     }
+  386 |     expect(scan.length, 'Expected at least one F&O-processed order in the list').toBeGreaterThan(0);
+  387 | 
+  388 |     for (const row of scan) {
+  389 |       await expect(ordersSel.deliveryDateCell(row)).toBeVisible();
+  390 |       await expect(ordersSel.orderNrCell(row)).toBeVisible();
+  391 |       await expect(ordersSel.locationCell(row)).toBeVisible();
+  392 |       await expect(ordersSel.viewDetailsButtonInRow(row)).toBeVisible();
+  393 | 
+  394 |       const orderNr = ((await ordersSel.orderNrCell(row).textContent()) || '').trim();
+  395 | 
+  396 |       const dateText = ((await ordersSel.deliveryDateCell(row).textContent()) || '').trim();
+  397 |       expect(dateText, `Shipping date missing on ${orderNr}`).toMatch(/^\d+\s+\w+\s+\d{4}$|^\d{1,2}\/\d{1,2}\/\d{4}$/);
+  398 | 
+  399 |       const locationText = ((await ordersSel.locationCell(row).textContent()) || '').trim();
+  400 |       expect(locationText, `Location missing on ${orderNr}`).toBeTruthy();
+  401 | 
+  402 |       const refText = ((await ordersSel.referenceCell(row).textContent()) || '').trim();
+  403 |       expect(
+  404 |         isDashPlaceholder(refText) || refText.length > 0,
+  405 |         `Order reference on ${orderNr} must be a value or the "-" placeholder. Got "${refText}"`,
+  406 |       ).toBe(true);
+  407 | 
+  408 |       const amountText = ((await ordersSel.amountCell(row).textContent()) || '').trim();
+> 409 |       expect(amountText, `Amount missing on ${orderNr}`).toBeTruthy();
+      |                                                          ^ Error: Amount missing on #NL6-SO00362560
+  410 |       if (looksLikeZeroAmount(amountText)) {
+  411 |         expect(looksLikeNA(amountText), `Amount on ${orderNr} is zero but is not shown as N/A ("${amountText}")`).toBe(
+  412 |           true,
+  413 |         );
+  414 |       } else {
+  415 |         expect(
+  416 |           looksLikeNA(amountText) || /\d/.test(amountText),
+  417 |           `Amount on ${orderNr} must be N/A or a numeric value. Got "${amountText}"`,
+  418 |         ).toBe(true);
+  419 |       }
+  420 | 
+  421 |       const statusText = ((await ordersSel.statusCell(row).textContent()) || '').trim();
+  422 |       expect(statusText, `Unexpected status "${statusText}" on ${orderNr}`).toMatch(
+  423 |         /^(Open|Delivered|Invoiced|Cancelled|Released|Draft|N\/A)$/i,
+  424 |       );
+  425 | 
+  426 |       if (locationText.length > 30) {
+  427 |         await ordersVerification.expectTruncatedCellExposesFullText(ordersSel, page, ordersSel.locationCell(row));
+  428 |       }
+  429 |     }
+  430 |   },
+  431 | 
+  432 |   async verifyStatusAndAmountForFirstNOrders(
+  433 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  434 |     page: Page,
+  435 |     opts?: { maxToCheck?: number },
+  436 |   ) {
+  437 |     const maxToCheck = opts?.maxToCheck ?? 3;
+  438 | 
+  439 |     // Rows still on a temporary #NSO- id render no "View details" action, so walking the list by
+  440 |     // position just waits out the click timeout - see firstProcessedOrderRow. Take the first
+  441 |     // maxToCheck orders F&O has processed instead.
+  442 |     const allRows = await ordersSel.orderRows.all();
+  443 |     const rows: Locator[] = [];
+  444 |     for (const row of allRows) {
+  445 |       if (rows.length >= maxToCheck) break;
+  446 |       if (!/#NSO-/.test((await row.textContent()) || '')) rows.push(row);
+  447 |     }
+  448 |     expect(rows.length, 'Expected at least one F&O-processed order in the list').toBeGreaterThan(0);
+  449 | 
+  450 |     for (let i = 0; i < rows.length; i++) {
+  451 |       const row = rows[i];
+  452 | 
+  453 |       await ordersSel.viewDetailsButtonInRow(row).click();
+  454 |       await expect(ordersSel.orderDetailsPageTitle).toBeVisible({ timeout: 20000 });
+  455 | 
+  456 |       await expect(ordersSel.statusValue).toBeVisible({ timeout: 20000 });
+  457 |       const statusText = ((await ordersSel.statusValue.textContent()) || '').trim();
+  458 |       expect(statusText).toBeTruthy();
+  459 | 
+  460 |       await expect(ordersSel.amountValue).toBeVisible({ timeout: 20000 });
+  461 |       const amountText = ((await ordersSel.amountValue.textContent()) || '').trim();
+  462 |       expect(amountText).toBeTruthy();
+  463 | 
+  464 |       if (looksLikeZeroAmount(amountText)) {
+  465 |         expect
+  466 |           .soft(looksLikeNA(amountText), `Expected amount to be N/A when zero/missing. Got "${amountText}"`)
+  467 |           .toBeTruthy();
+  468 |       }
+  469 | 
+  470 |       if (i < rows.length - 1) {
+  471 |         await ordersSel.backArrow.click();
+  472 |         await expect(ordersSel.pageTitle).toBeVisible({ timeout: 20000 });
+  473 |       }
+  474 |     }
+  475 |   },
+  476 | };
+  477 | 
+```

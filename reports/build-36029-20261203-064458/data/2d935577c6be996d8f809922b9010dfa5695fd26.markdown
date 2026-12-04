@@ -1,0 +1,296 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: visitReports_drafts.spec.ts >> Draft Visit Reports >> TC:21418 - Verify that draft VR can be published and is visible to advisors and growers
+- Location: playwright/specs/visitReports_drafts.spec.ts:565:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ hasText: 'Publishable VR One - FSnUxJqg' }).filter({ hasText: /Draft/i }).first()
+Expected: visible
+Timeout: 20000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 20000ms
+  - waiting for locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ hasText: 'Publishable VR One - FSnUxJqg' }).filter({ hasText: /Draft/i }).first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Overview":
+    - link "Overview":
+      - /url: /apps/overview
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+  - menuitem "Admin":
+    - link "Admin":
+      - /url: /apps/admin
+- text: AGROCENTRO ABONOS VELEZ S.L.
+- img "user"
+- text: Playwright DudehjskHhj
+- complementary:
+  - menu:
+    - menuitem "swap Side Effects":
+      - img "swap"
+      - link "Side Effects":
+        - /url: /apps/protect/side-effects
+    - menuitem "Visit reports":
+      - img
+      - link "Visit reports":
+        - /url: /apps/protect/visit-reports
+    - menuitem "search Solution finder":
+      - img "search"
+      - link "Solution finder":
+        - /url: /apps/protect/solution-finder
+  - menu:
+    - menuitem "Info center":
+      - img
+      - link "Info center":
+        - /url: https://koppertone.productfruits.help/en
+        - text: Info center
+        - img
+  - img "left"
+- main:
+  - heading "Visit reports" [level=2]
+  - button "+ Visit report":
+    - link "+ Visit report":
+      - /url: /apps/protect/visit-reports/new
+  - separator
+  - text: Locations 10/10 selected
+  - combobox
+  - textbox "Search..."
+  - img
+  - separator
+  - text: Week Date Title Location Advisor Week 49 Draft Unpublished VR Two - QejUfPdu AGROCENTRO ABONOS VELEZ EL MORCHE Playwright DudehjskHhj
+  - button "Edit draft"
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  434 |     await createDraftVRThroughUI(page, draftTitle);
+  435 | 
+  436 |     await page.goto(urls.visitReports);
+  437 |     await page.waitForLoadState('domcontentloaded');
+  438 | 
+  439 |     await visitReports.editDraftButton(draftTitle).click();
+  440 | 
+  441 |     await expect(visitReports.titleField).toBeVisible();
+  442 | 
+  443 |     await selectSpecificDate(page, getDateForWeek(1));
+  444 | 
+  445 |     await visitReports.cancelButton.click();
+  446 | 
+  447 |     // This is where bug 24423 bites: changing only the date does not arm the leave guard, so Cancel
+  448 |     // navigates straight back to the list. Reproduced in isolation on 2026-08-31 - the field visibly
+  449 |     // changed from 31-08-2026 to 24-08-2026 and no guard appeared, while a title change on the same
+  450 |     // draft raised it immediately. The assertion stays as the documented behaviour.
+  451 |     // https://dev.azure.com/projectdisco/Digital-Services/_workitems/edit/24423/
+  452 |     await expect(visitReports.leaveGuardModal.modal).toBeVisible();
+  453 | 
+  454 |     await visitReports.leaveGuardModal.cancelButton.click();
+  455 | 
+  456 |     await expect(visitReports.leaveGuardModal.modal).not.toBeVisible();
+  457 | 
+  458 |     await page.reload();
+  459 |     await page.waitForLoadState('domcontentloaded');
+  460 | 
+  461 |     await visitReports.locationDropdown.click();
+  462 |     await expect(visitReports.locationOptions.nth(1)).toBeVisible();
+  463 |     await visitReports.locationOptions.nth(1).click();
+  464 | 
+  465 |     await visitReports.cancelButton.click();
+  466 | 
+  467 |     await expect(visitReports.leaveGuardModal.modal).toBeVisible();
+  468 | 
+  469 |     await visitReports.leaveGuardModal.cancelButton.click();
+  470 | 
+  471 |     await page.reload();
+  472 |     await page.waitForLoadState('domcontentloaded');
+  473 | 
+  474 |     await visitReports.titleField.fill('Modified Title');
+  475 | 
+  476 |     await corpnav.admin.click();
+  477 | 
+  478 |     await expect(visitReports.leaveGuardModal.modal).toBeVisible();
+  479 | 
+  480 |     await visitReports.leaveGuardModal.discardButton.click();
+  481 | 
+  482 |     expect(page.url()).toContain('/apps/admin');
+  483 |   };
+  484 | 
+  485 |   // Blocked by bug 24423 - changing only the date on a draft does not arm the leave guard, so the
+  486 |   // first guard assertion in the scenario can never pass.
+  487 |   // https://dev.azure.com/projectdisco/Digital-Services/_workitems/edit/24423/
+  488 |   test.skip(`TC:21422 - Verify leave guards for the draft VR`, scenarioTC21422);
+  489 |   test.skip(`TC:22208 - Verify leave guards for the draft VR`, scenarioTC21422);
+  490 | 
+  491 |   // Scoped to steps 2-8: publish a draft unchanged, then verify what each role sees. The step 9-12 tail
+  492 |   // (re-edit every field of a second draft and publish it) exercises the VR editor rather than the draft
+  493 |   // model and is covered by the editing tests in visitReports.spec.ts.
+  494 |   // Azure DevOps re-created this case under id TC:22205 with identical
+  495 |   // steps. Each id needs its own reported result, so they share one scenario body.
+  496 |   const scenarioTC21418 = async ({ page }) => {
+  497 |     const author = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  498 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, author.userId);
+  499 |     userIdsToDelete.push(author.userId);
+  500 | 
+  501 |     await login({ page, acceptCookies: false });
+  502 |     const advisor = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  503 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, advisor.userId);
+  504 |     userIdsToDelete.push(advisor.userId);
+  505 | 
+  506 |     await login({ page, acceptCookies: false });
+  507 |     const grower = await createUser({ page, roles: ['Grower', 'Orderer'] });
+  508 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, grower.userId);
+  509 |     userIdsToDelete.push(grower.userId);
+  510 | 
+  511 |     const draft1 = 'Publishable VR One - ' + generateRandomString(8);
+  512 |     const draft2 = 'Unpublished VR Two - ' + generateRandomString(8);
+  513 | 
+  514 |     await restoreSession(page, author.refreshToken);
+  515 |     // The published report is located by its position in the list, so leftover drafts from other
+  516 |     // suites would push it out of the row this scenario reads.
+  517 |     await sweepDrafts();
+  518 |     await setEnterpriseSelectorInLocalStorage(page, DEFAULT_TEST_ENTERPRISE_ID);
+  519 |     const authorToken = await getTokenFromLocalStorage(page);
+  520 |     for (const title of [draft1, draft2]) {
+  521 |       const created = await createVisitReport({
+  522 |         enterpriseId: DEFAULT_TEST_ENTERPRISE_ID,
+  523 |         title,
+  524 |         isDraft: true,
+  525 |         sendEmailNotification: false,
+  526 |         token: authorToken,
+  527 |       });
+  528 |       visitReportIdsToDelete.push({ id: created.id, enterpriseId: DEFAULT_TEST_ENTERPRISE_ID });
+  529 |     }
+  530 | 
+  531 |     // Publish the first draft without changing anything.
+  532 |     await page.goto(urls.visitReports);
+  533 |     await page.waitForLoadState('domcontentloaded');
+> 534 |     await expect(visitReports.draftVisitReportItem(draft1)).toBeVisible({ timeout: 20000 });
+      |                                                             ^ Error: expect(locator).toBeVisible() failed
+  535 |     await visitReports.editDraftButton(draft1).click();
+  536 |     await expect(visitReports.titleField).toBeVisible();
+  537 | 
+  538 |     await visitReports.createVisitReportButton.scrollIntoViewIfNeeded();
+  539 |     await visitReports.createVisitReportButton.click();
+  540 |     await expect(general.toastNotificationWithText(draft1)).toBeVisible({ timeout: 30000 });
+  541 |     await page.waitForURL(/visit-reports$/, { timeout: 30000 });
+  542 | 
+  543 |     // Published: listed as a normal report, no Draft badge. The second one is still a draft.
+  544 |     await expect(visitReports.visitReportItem(draft1)).toBeVisible({ timeout: 20000 });
+  545 |     await expect(visitReports.draftVisitReportItem(draft1)).toHaveCount(0);
+  546 |     await expect(visitReports.draftBadge(draft2)).toBeVisible();
+  547 | 
+  548 |     // An advisor sees both the published report and the other advisor's draft.
+  549 |     await restoreSession(page, advisor.refreshToken);
+  550 |     await setEnterpriseSelectorInLocalStorage(page, DEFAULT_TEST_ENTERPRISE_ID);
+  551 |     await page.goto(urls.visitReports);
+  552 |     await page.waitForLoadState('domcontentloaded');
+  553 |     await expect(visitReports.visitReportItem(draft1)).toBeVisible({ timeout: 20000 });
+  554 |     await expect(visitReports.draftVisitReportItem(draft2)).toBeVisible();
+  555 | 
+  556 |     // A grower sees the published report but never the draft.
+  557 |     await restoreSession(page, grower.refreshToken);
+  558 |     await setEnterpriseSelectorInLocalStorage(page, DEFAULT_TEST_ENTERPRISE_ID);
+  559 |     await page.goto(urls.visitReports);
+  560 |     await page.waitForLoadState('domcontentloaded');
+  561 |     await expect(visitReports.visitReportItem(draft1)).toBeVisible({ timeout: 20000 });
+  562 |     await expect(visitReports.draftVisitReportItem(draft2)).toHaveCount(0);
+  563 |   };
+  564 | 
+  565 |   test(`TC:21418 - Verify that draft VR can be published and is visible to advisors and growers`, scenarioTC21418);
+  566 |   test(`TC:22205 - Verify that draft VR can be published and is visible to advisors and growers`, scenarioTC21418);
+  567 | 
+  568 |   // Azure DevOps re-created this case under id TC:22214 with identical
+  569 |   // steps. Each id needs its own reported result, so they share one scenario body.
+  570 |   const scenarioTC21494 = async ({ page }) => {
+  571 |     const advisorA = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  572 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, advisorA.userId);
+  573 |     userIdsToDelete.push(advisorA.userId);
+  574 | 
+  575 |     await login({ page, acceptCookies: false });
+  576 |     const advisorB = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  577 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, advisorB.userId);
+  578 |     userIdsToDelete.push(advisorB.userId);
+  579 | 
+  580 |     await login({ page, acceptCookies: false });
+  581 |     const grower = await createUser({ page, roles: ['Grower', 'Orderer'] });
+  582 |     await addUserToEnterprise(DEFAULT_TEST_ENTERPRISE_ID, grower.userId);
+  583 |     userIdsToDelete.push(grower.userId);
+  584 | 
+  585 |     const draftA1 = 'Advisor A One - ' + generateRandomString(8);
+  586 |     const draftA2 = 'Advisor A Two - ' + generateRandomString(8);
+  587 |     const draftB1 = 'Advisor B One - ' + generateRandomString(8);
+  588 | 
+  589 |     await restoreSession(page, advisorA.refreshToken);
+  590 |     await setEnterpriseSelectorInLocalStorage(page, DEFAULT_TEST_ENTERPRISE_ID);
+  591 |     const tokenA = await getTokenFromLocalStorage(page);
+  592 |     for (const title of [draftA1, draftA2]) {
+  593 |       const created = await createVisitReport({
+  594 |         enterpriseId: DEFAULT_TEST_ENTERPRISE_ID,
+  595 |         title,
+  596 |         isDraft: true,
+  597 |         sendEmailNotification: false,
+  598 |         token: tokenA,
+  599 |       });
+  600 |       expect(created.id).toBeTruthy();
+  601 |       visitReportIdsToDelete.push({ id: created.id, enterpriseId: DEFAULT_TEST_ENTERPRISE_ID });
+  602 |     }
+  603 | 
+  604 |     // Advisor A sees both of their own drafts.
+  605 |     await page.goto(urls.visitReports);
+  606 |     await page.waitForLoadState('domcontentloaded');
+  607 |     await expect(visitReports.draftVisitReportItem(draftA1)).toBeVisible({ timeout: 20000 });
+  608 |     await expect(visitReports.draftVisitReportItem(draftA2)).toBeVisible();
+  609 | 
+  610 |     // Advisor B sees another advisor's drafts, and their own once created.
+  611 |     await restoreSession(page, advisorB.refreshToken);
+  612 |     await setEnterpriseSelectorInLocalStorage(page, DEFAULT_TEST_ENTERPRISE_ID);
+  613 |     const tokenB = await getTokenFromLocalStorage(page);
+  614 |     await page.goto(urls.visitReports);
+  615 |     await page.waitForLoadState('domcontentloaded');
+  616 |     await expect(visitReports.draftVisitReportItem(draftA1)).toBeVisible({ timeout: 20000 });
+  617 |     await expect(visitReports.draftVisitReportItem(draftA2)).toBeVisible();
+  618 | 
+  619 |     const createdB1 = await createVisitReport({
+  620 |       enterpriseId: DEFAULT_TEST_ENTERPRISE_ID,
+  621 |       title: draftB1,
+  622 |       isDraft: true,
+  623 |       sendEmailNotification: false,
+  624 |       token: tokenB,
+  625 |     });
+  626 |     expect(createdB1.id).toBeTruthy();
+  627 |     visitReportIdsToDelete.push({ id: createdB1.id, enterpriseId: DEFAULT_TEST_ENTERPRISE_ID });
+  628 | 
+  629 |     await page.goto(urls.visitReports);
+  630 |     await page.waitForLoadState('domcontentloaded');
+  631 |     for (const title of [draftA1, draftA2, draftB1]) {
+  632 |       await expect(visitReports.draftVisitReportItem(title)).toBeVisible({ timeout: 20000 });
+  633 |     }
+  634 | 
+```

@@ -1,0 +1,298 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:13058 - [Terms and Conditions] - Check that 'Edit' button in Orders shows T&C modal when agreement not accepted
+- Location: playwright/specs/planner_2.spec.ts:1462:7
+
+# Error details
+
+```
+Error: expect(locator).toBeEnabled() failed
+
+Locator:  locator('.ant-modal-content').filter({ hasText: /Ordering in Koppert One/i }).getByRole('button', { name: /^save$/i }).or(locator('.ant-modal-content').filter({ hasText: /Ordering in Koppert One/i }).locator('button').filter({ hasText: /^save$/i }).first())
+Expected: enabled
+Received: disabled
+Timeout:  10000ms
+
+Call log:
+  - Expect "toBeEnabled" with timeout 10000ms
+  - waiting for locator('.ant-modal-content').filter({ hasText: /Ordering in Koppert One/i }).getByRole('button', { name: /^save$/i }).or(locator('.ant-modal-content').filter({ hasText: /Ordering in Koppert One/i }).locator('button').filter({ hasText: /^save$/i }).first())
+    24 × locator resolved to <button disabled type="button" class="ant-btn ant-btn-primary sc-dtInlm bAuajI">…</button>
+       - unexpected value "disabled"
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudepadgIHT
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - heading "Planner" [level=2]
+  - separator
+  - text: Locations 7/7 selected
+  - combobox
+  - text: Grouping
+  - combobox
+  - text: Products
+  - switch
+  - text: Order mode
+  - textbox "Search..."
+  - img
+  - text: "Week selection:"
+  - textbox "week 43 - 2026":
+    - /placeholder: Start week
+  - img "calendar"
+  - text: "-"
+  - textbox "week 1 - 2027":
+    - /placeholder: End week
+  - img "calendar"
+  - img
+  - text: Plkw P. van Geest B.V. - Loc. Gerbera week 1 week 53 week 52 week 51 Mon 14-12
+  - img
+  - text: Tue 15-12
+  - img
+  - text: week 50 week 49 week 48 week 47 week 46 week 45 week 44 week 43
+  - img
+  - text: Halyosan/single bag of 2 traps — — — 23 25 — — — — — — — — All rights reserved. © Koppert 2026
+  - button "Digital Assistant":
+    - img
+    - text: Digital Assistant
+```
+
+# Test source
+
+```ts
+  1395 | 
+  1396 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1397 | 
+  1398 |     const dateHeaders = planner.dateHeaders;
+  1399 |     const dateHeadersCount = await dateHeaders.count();
+  1400 |     expect(dateHeadersCount, 'Expected delivery day date headers to be visible in Order mode ON').toBeGreaterThan(0);
+  1401 | 
+  1402 |     const orderableInputs = planner.orderableInputs;
+  1403 |     const inputsCount = await orderableInputs.count();
+  1404 |     expect(inputsCount, 'Expected orderable input fields to be present').toBeGreaterThan(0);
+  1405 | 
+  1406 |     const { input, testId, orderedValue } = await plannerPage.createOrderFromPlannerBySettingAnyQty(page, '15');
+  1407 | 
+  1408 |     await expect(input).toBeVisible({ timeout: 30000 });
+  1409 |     await expect(input).toHaveValue(orderedValue, { timeout: 10000 });
+  1410 | 
+  1411 |     const anyHeaderWithOrder = await planner.firstDateHeaderWithOrderIndicator.isVisible().catch(() => false);
+  1412 | 
+  1413 |     expect(anyHeaderWithOrder, 'Expected at least one date header to show order indicator (cube icon)').toBeTruthy();
+  1414 | 
+  1415 |     const inputAfterOrderCreation = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  1416 |     await expect(inputAfterOrderCreation).toBeVisible({ timeout: 30000 });
+  1417 | 
+  1418 |     const currentQtyValue = await inputAfterOrderCreation.inputValue();
+  1419 |     expect(currentQtyValue.trim()).toBe(orderedValue);
+  1420 | 
+  1421 |     const editQty = String(parseInt(orderedValue, 10) + 7);
+  1422 | 
+  1423 |     await inputAfterOrderCreation.scrollIntoViewIfNeeded().catch(() => {});
+  1424 |     await inputAfterOrderCreation.click({ force: true });
+  1425 |     await inputAfterOrderCreation.fill('');
+  1426 |     await inputAfterOrderCreation.fill(editQty);
+  1427 |     await page.keyboard.press('Tab');
+  1428 | 
+  1429 |     await plannerPage.clickOrderButton(page);
+  1430 | 
+  1431 |     const orderConfirmationVisibleAfterEdit = await planner.orderConfirmationModal.isVisible().catch(() => false);
+  1432 |     if (orderConfirmationVisibleAfterEdit) {
+  1433 |       await expect(planner.orderConfirmationModalConfirmButton).toBeVisible({ timeout: 10000 });
+  1434 |       await expect(planner.orderConfirmationModalConfirmButton).toBeEnabled({ timeout: 10000 });
+  1435 |       await planner.orderConfirmationModalConfirmButton.click();
+  1436 |       await expect(planner.orderConfirmationModal).toBeHidden({ timeout: 10000 });
+  1437 |     }
+  1438 | 
+  1439 |     await ordersPage.handleConfettiModalIfPresent(orders);
+  1440 | 
+  1441 |     await expect(planner.orderButton).toBeHidden({ timeout: 10000 });
+  1442 | 
+  1443 |     const inputAfterEdit = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  1444 |     await expect(inputAfterEdit).toBeVisible({ timeout: 30000 });
+  1445 |     await expect(inputAfterEdit).toHaveValue(editQty, { timeout: 10000 });
+  1446 | 
+  1447 |     await page.reload();
+  1448 | 
+  1449 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1450 |     await expect(planner.orderModeToggle).toHaveAttribute('aria-checked', 'true', { timeout: 15000 });
+  1451 | 
+  1452 |     const inputAfterReload = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  1453 |     await expect(inputAfterReload).toBeVisible({ timeout: 30000 });
+  1454 | 
+  1455 |     const finalQtyValue = await inputAfterReload.inputValue();
+  1456 |     expect(
+  1457 |       finalQtyValue.trim(),
+  1458 |       `Expected quantity to persist in Planner after edit and page reload. Expected ${editQty}, got ${finalQtyValue}`,
+  1459 |     ).toBe(editQty);
+  1460 |   });
+  1461 | 
+  1462 |   test(`TC:13058 - [Terms and Conditions] - Check that 'Edit' button in Orders shows T&C modal when agreement not accepted`, async ({
+  1463 |     page,
+  1464 |   }) => {
+  1465 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1466 |     userIdsToDelete.push(user.userId);
+  1467 | 
+  1468 |     await page.goto(urls.orderPlanner);
+  1469 | 
+  1470 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  1471 | 
+  1472 |     const orderModeAria = await planner.orderModeToggle.getAttribute('aria-checked').catch(() => null);
+  1473 |     expect(orderModeAria, 'Expected Order mode to be OFF initially').toBe('false');
+  1474 | 
+  1475 |     await planner.orderModeToggle.click();
+  1476 | 
+  1477 |     await expect(planner.orderingTermsModalContent).toBeVisible({ timeout: 15000 });
+  1478 | 
+  1479 |     await expect(planner.orderingTermsCheckboxes).toHaveCount(2, { timeout: 10000 });
+  1480 |     await expect(planner.orderingTermsCheckboxes.nth(0)).not.toBeChecked();
+  1481 |     await expect(planner.orderingTermsCheckboxes.nth(1)).not.toBeChecked();
+  1482 | 
+  1483 |     await expect(planner.orderingTermsGoBackButton).toBeVisible();
+  1484 |     await expect(planner.orderingTermsGoBackButton).toBeEnabled();
+  1485 | 
+  1486 |     await expect(planner.orderingTermsSaveButton).toBeVisible();
+  1487 |     await expect(planner.orderingTermsSaveButton).toBeDisabled();
+  1488 | 
+  1489 |     const cb0 = planner.orderingTermsCheckboxes.nth(0);
+  1490 |     await cb0.click({ force: true });
+  1491 | 
+  1492 |     const cb1 = planner.orderingTermsCheckboxes.nth(1);
+  1493 |     await cb1.click({ force: true });
+  1494 | 
+> 1495 |     await expect(planner.orderingTermsSaveButton).toBeEnabled({ timeout: 10000 });
+       |                                                   ^ Error: expect(locator).toBeEnabled() failed
+  1496 | 
+  1497 |     await planner.orderingTermsGoBackButton.click();
+  1498 | 
+  1499 |     await expect(planner.orderingTermsModalContent).toBeHidden({ timeout: 15000 });
+  1500 | 
+  1501 |     await expect(planner.orderModeToggle).toHaveAttribute('aria-checked', 'false', { timeout: 15000 });
+  1502 | 
+  1503 |     await planner.orderModeToggle.click();
+  1504 | 
+  1505 |     await expect(planner.orderingTermsModalContent).toBeVisible({ timeout: 15000 });
+  1506 | 
+  1507 |     await expect(planner.orderingTermsCheckboxes).toHaveCount(2, { timeout: 10000 });
+  1508 |     await expect(planner.orderingTermsCheckboxes.nth(0)).not.toBeChecked();
+  1509 |     await expect(planner.orderingTermsCheckboxes.nth(1)).not.toBeChecked();
+  1510 | 
+  1511 |     await page.goto(urls.orderList);
+  1512 | 
+  1513 |     await expect(orders.pageTitle).toBeVisible({ timeout: 30000 });
+  1514 | 
+  1515 |     // The enterprise may have zero orders at the moment (stage data state). The T&C-modal
+  1516 |     // assertion at the end of the test depends on opening an existing order; skip cleanly.
+  1517 |     const hasAnyOrders = await orders.orderRows
+  1518 |       .first()
+  1519 |       .isVisible({ timeout: 30000 })
+  1520 |       .catch(() => false);
+  1521 |     if (!hasAnyOrders) {
+  1522 |       test.skip(true, 'No orders present on the test enterprise — cannot reach the Edit-button assertion.');
+  1523 |       return;
+  1524 |     }
+  1525 | 
+  1526 |     // Iterate through Open orders to find one whose Edit button is still enabled. Picking the
+  1527 |     // first visible row can land on a past-deadline order whose Edit is legitimately disabled.
+  1528 |     const allRows = await orders.orderRows.all();
+  1529 |     let foundEditableOrder = false;
+  1530 |     for (const row of allRows) {
+  1531 |       const rowText = (await row.textContent()) || '';
+  1532 |       if (!/Open/i.test(rowText) || /Cancelled|Delivered/i.test(rowText)) continue;
+  1533 | 
+  1534 |       await row.scrollIntoViewIfNeeded();
+  1535 |       const viewDetailsButton = orders.viewDetailsButtonInRow(row);
+  1536 |       if (!(await viewDetailsButton.isVisible().catch(() => false))) continue;
+  1537 |       await viewDetailsButton.click();
+  1538 | 
+  1539 |       await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 30000 });
+  1540 |       await expect(orders.editButton).toBeVisible({ timeout: 10000 });
+  1541 |       const editEnabled = await orders.editButton.isEnabled().catch(() => false);
+  1542 |       if (editEnabled) {
+  1543 |         foundEditableOrder = true;
+  1544 |         break;
+  1545 |       }
+  1546 | 
+  1547 |       // Edit disabled (past deadline) — go back and try the next row.
+  1548 |       await page.goBack();
+  1549 |       await page.waitForLoadState('domcontentloaded');
+  1550 |       await expect(orders.orderRows.first()).toBeVisible({ timeout: 20000 });
+  1551 |     }
+  1552 | 
+  1553 |     if (!foundEditableOrder) {
+  1554 |       test.skip(true, 'No Open order with an enabled Edit button found on this enterprise.');
+  1555 |       return;
+  1556 |     }
+  1557 | 
+  1558 |     await orders.editButton.click();
+  1559 | 
+  1560 |     await expect(planner.orderingTermsModalContent).toBeVisible({ timeout: 15000 });
+  1561 | 
+  1562 |     await expect(planner.orderingTermsCheckboxes).toHaveCount(2, { timeout: 10000 });
+  1563 |     await expect(planner.orderingTermsCheckboxes.nth(0)).not.toBeChecked();
+  1564 |     await expect(planner.orderingTermsCheckboxes.nth(1)).not.toBeChecked();
+  1565 | 
+  1566 |     await expect(planner.orderingTermsGoBackButton).toBeVisible();
+  1567 |     await expect(planner.orderingTermsGoBackButton).toBeEnabled();
+  1568 | 
+  1569 |     await expect(planner.orderingTermsSaveButton).toBeVisible();
+  1570 |     await expect(planner.orderingTermsSaveButton).toBeDisabled();
+  1571 |   });
+  1572 | 
+  1573 |   test(`TC:13403 - [Search + mode ON/OFF] Check the Search for Product name on two locations`, async ({ page }) => {
+  1574 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1575 |     userIdsToDelete.push(user.userId);
+  1576 | 
+  1577 |     await page.goto(urls.orderPlanner);
+  1578 | 
+  1579 |     await plannerPage.switchOrderMode(page, true);
+  1580 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1581 | 
+  1582 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1583 | 
+  1584 |     await plannerPage.openLocationsDropdown(page);
+  1585 | 
+  1586 |     const allLocationOptions = planner.locationsOptionsExcludingSelectAll;
+  1587 |     const locationTexts = await allLocationOptions.allTextContents();
+  1588 |     const cleanedLocationNames = locationTexts
+  1589 |       .map((text) => text.replace(/✓/g, '').trim())
+  1590 |       .filter((name) => name && !name.toLowerCase().includes('select all'));
+  1591 | 
+  1592 |     expect(cleanedLocationNames.length, 'Expected at least 2 locations for this enterprise').toBeGreaterThanOrEqual(2);
+  1593 | 
+  1594 |     const location1 = cleanedLocationNames[0];
+  1595 |     const location2 = cleanedLocationNames[1];
+```

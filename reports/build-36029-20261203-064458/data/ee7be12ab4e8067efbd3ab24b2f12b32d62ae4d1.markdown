@@ -1,0 +1,302 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17302 - [Cancel order popup] confirmation popup before canceling order line
+- Location: playwright/specs/orders.spec.ts:961:7
+
+# Error details
+
+```
+TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('button[type="submit"]').filter({ hasText: 'Save' })
+    - locator resolved to <button disabled type="submit" class="ant-btn ant-btn-primary">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeyznzRpy
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeyznzRpy!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  916  | 
+  917  |     await ordersPage.enterEditModeFromDetails(orders, page);
+  918  | 
+  919  |     const existingProduct = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  920  |     await ordersPage.openAddProductModal(orders);
+  921  |     await ordersPage.searchInAddProductModal(orders, page, existingProduct);
+  922  |     await ordersPage.expectProductVisibleInAddModal(orders, page, existingProduct);
+  923  |     await ordersPage.expectProductCheckboxStateInAddModal(orders, page, existingProduct, {
+  924  |       disabled: true,
+  925  |       checked: true,
+  926  |     });
+  927  |     await orders.productModalCancelButton.click();
+  928  |     await expect(orders.productModal).toBeHidden();
+  929  | 
+  930  |     await ordersPage.deleteProductLineByName(orders, page, existingProduct);
+  931  |     await ordersPage.openAddProductModal(orders);
+  932  |     await ordersPage.searchInAddProductModal(orders, page, existingProduct);
+  933  |     await ordersPage.expectProductVisibleInAddModal(orders, page, existingProduct);
+  934  | 
+  935  |     await ordersPage.expectProductCheckboxStateInAddModal(orders, page, existingProduct, {
+  936  |       disabled: false,
+  937  |       checked: false,
+  938  |     });
+  939  | 
+  940  |     await orders.productModalCancelButton.click();
+  941  |     await expect(orders.productModal).toBeHidden();
+  942  |   });
+  943  | 
+  944  |   test(`TC:17000 - [Add product] inactive/invisible products shown/hidden depending on order context`, async ({
+  945  |     page,
+  946  |   }) => {
+  947  |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  948  |     userIdsToDelete.push(user.userId);
+  949  | 
+  950  |     await page.goto(urls.orderList);
+  951  |     await ordersPage.openCreateOrderForm(orders, page);
+  952  | 
+  953  |     const meta = await ordersPage.addFirstProductFromModalAndReturnMeta(orders, page);
+  954  | 
+  955  |     await ordersPage.verifyProductDisabledWhenReAddingAndTooltipShown(orders, page, meta.value);
+  956  | 
+  957  |     await orders.productModalCancelButton.click();
+  958  |     await expect(orders.productModal).toBeHidden();
+  959  |   });
+  960  | 
+  961  |   test(`TC:17302 - [Cancel order popup] confirmation popup before canceling order line`, async ({ page }) => {
+  962  |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  963  |     userIdsToDelete.push(user.userId);
+  964  | 
+  965  |     await page.goto(urls.orderList);
+  966  |     await expect(orders.createOrderButton).toBeVisible();
+  967  | 
+  968  |     await ordersPage.openCreateOrderForm(orders, page);
+  969  |     await ordersPage.verifyCreateOrderFormFields(orders, page);
+  970  |     await ordersPage.verifyDateSelection(orders, page);
+  971  | 
+  972  |     const productNames = await ordersPage.addProductsAndVerifyDeadline(orders, page);
+  973  |     const orderData = await ordersPage.completeOrderData(orders, page, productNames);
+  974  |     await ordersPage.submitOrderAndHandleModal(orders, page);
+  975  |     await ordersPage.verifyOrderCreatedSuccessfully(orders, page, orderData);
+  976  | 
+  977  |     await page.goto(urls.orderList);
+  978  |     await ordersPage.findOrderInList(page, orderData);
+  979  | 
+  980  |     const orderNumber = (await orders.orderNumberValue.textContent())?.trim() || '';
+  981  |     expect(orderNumber).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  982  | 
+  983  |     await ordersPage.enterEditModeFromDetails(orders, page);
+  984  | 
+  985  |     await ordersPage.deleteProductsFromOrderKeepingMin(orders, page);
+  986  |     try {
+  987  |       await orders.saveButton.click();
+  988  |       await orders.confirmButton.click();
+  989  | 
+  990  |       await ordersPage.exitEditMode(orders, page);
+  991  |       await ordersPage.openOrderFromListByNumber(orders, page, orderNumber);
+  992  |       await ordersPage.enterEditModeFromDetails(orders, page);
+  993  |     } catch {}
+  994  | 
+  995  |     const c0 = await orders.productQtyInputs.count();
+  996  |     await ordersPage.openAddProductModal(orders);
+  997  |     const init_product1 = await ordersPage.addAnyProductFromModal(orders, page);
+  998  |     await ordersPage.fillQtyInProductRowByName(orders, page, init_product1, '5', c0);
+  999  | 
+  1000 |     const c1 = await orders.productQtyInputs.count();
+  1001 |     await ordersPage.openAddProductModal(orders);
+  1002 |     const init_product2 = await ordersPage.addAnyProductFromModal(orders, page);
+  1003 |     await ordersPage.fillQtyInProductRowByName(orders, page, init_product2, '6', c1);
+  1004 | 
+  1005 |     await orders.saveButton.click();
+  1006 |     await orders.confirmButton.click();
+  1007 |     await expect(orders.successMessage).toBeVisible({ timeout: 20000 });
+  1008 | 
+  1009 |     await page.goto(urls.orderList);
+  1010 |     await ordersPage.openOrderFromListByNumber(orders, page, orderNumber);
+  1011 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1012 | 
+  1013 |     const product1 = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1014 | 
+  1015 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '0');
+> 1016 |     await orders.saveButton.click();
+       |                             ^ TimeoutError: locator.click: Timeout 30000ms exceeded.
+  1017 |     await expect(orders.deletingQuantitiesModal).toBeVisible({ timeout: 10000 });
+  1018 |     await orders.deletingQuantitiesCancelButton.click();
+  1019 |     await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  1020 | 
+  1021 |     await page.goto(urls.orderList);
+  1022 | 
+  1023 |     await ordersPage.openOrderFromListByNumber(orders, page, orderNumber);
+  1024 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1025 |     const product2 = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1026 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product2, '0');
+  1027 | 
+  1028 |     const prevCount = await orders.productQtyInputs.count();
+  1029 |     await ordersPage.openAddProductModal(orders);
+  1030 |     const newProduct = await ordersPage.addAnyProductFromModal(orders, page);
+  1031 |     await ordersPage.fillQtyInProductRowByName(orders, page, newProduct, '5', prevCount);
+  1032 | 
+  1033 |     await orders.saveButton.click();
+  1034 |     await ordersPage.confirmDeletingQuantitiesModalIfPresent(orders, page);
+  1035 | 
+  1036 |     await expect(orders.successMessage).toBeVisible({ timeout: 20000 });
+  1037 |   });
+  1038 | 
+  1039 |   test(`TC:17310 - [Cancellation] order with one product is NOT deleted from list when entering zero`, async ({
+  1040 |     page,
+  1041 |   }) => {
+  1042 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1043 |     userIdsToDelete.push(user.userId);
+  1044 | 
+  1045 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1046 |     await ordersPage.findOrderInList(page, orderData);
+  1047 | 
+  1048 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1049 | 
+  1050 |     const product1 = await ordersPage.getAnyExistingProductNameFromOrder(orders, page);
+  1051 | 
+  1052 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '0');
+  1053 | 
+  1054 |     await orders.cancelButton.click();
+  1055 | 
+  1056 |     await ordersPage.findOrderInList(page, orderData);
+  1057 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  1058 | 
+  1059 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  1060 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product1, '0');
+  1061 | 
+  1062 |     await orders.saveButton.click();
+  1063 | 
+  1064 |     await expect(orders.deletingQuantitiesModal).toBeVisible({ timeout: 10000 });
+  1065 |     await orders.deletingQuantitiesCancelButton.click();
+  1066 |     await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  1067 | 
+  1068 |     await ordersPage.exitEditMode(orders, page);
+  1069 | 
+  1070 |     await orders.orderLogButton.click();
+  1071 |     await ordersPage.ensureOrderLogOpened(orders, page, { timeoutMs: 30000, attempts: 3 });
+  1072 | 
+  1073 |     await expect(page.getByText(getShortProductName(product1)).first()).toBeVisible({ timeout: 20000 });
+  1074 | 
+  1075 |     await expect(corpnav.order).toBeVisible();
+  1076 |     await corpnav.order.click();
+  1077 |     await orders.plannerMenuItem.click();
+  1078 |     await expect(page).toHaveURL(new RegExp(escapeRegExp(urls.planner)));
+  1079 |   });
+  1080 | 
+  1081 |   test(`TC:17312 - [Cancellation] zero cannot be entered for order creation (basic validation)`, async ({ page }) => {
+  1082 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1083 |     userIdsToDelete.push(user.userId);
+  1084 | 
+  1085 |     await page.goto(urls.orderList);
+  1086 |     await ordersPage.openCreateOrderForm(orders, page);
+  1087 | 
+  1088 |     await orders.addProductButton.click();
+  1089 |     await expect(orders.productModal).toBeVisible();
+  1090 | 
+  1091 |     const firstProduct = orders.productModalFirstProductLabel;
+  1092 |     await firstProduct.click();
+  1093 |     await orders.productAddButton.click();
+  1094 |     await orders.productModal.waitFor({ state: 'hidden' });
+  1095 | 
+  1096 |     await expect(orders.textInputsNoPlaceholder.first()).toBeVisible();
+  1097 |     await orders.textInputsNoPlaceholder.first().fill('0');
+  1098 |     await orders.textInputsNoPlaceholder.first().blur();
+  1099 | 
+  1100 |     await expect(orders.createOrderSubmitButton).toBeDisabled();
+  1101 | 
+  1102 |     await orders.textInputsNoPlaceholder.first().fill('1');
+  1103 |     await orders.textInputsNoPlaceholder.first().blur();
+  1104 |   });
+  1105 | 
+  1106 |   test(`TC:17367 - [Cancellation] Check if order with one product is NOT deleted from Order list when removing on Order details`, async ({
+  1107 |     page,
+  1108 |   }) => {
+  1109 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  1110 |     userIdsToDelete.push(user.userId);
+  1111 | 
+  1112 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  1113 |     await ordersPage.findOrderInList(page, orderData);
+  1114 | 
+  1115 |     await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 20000 });
+  1116 | 
+```

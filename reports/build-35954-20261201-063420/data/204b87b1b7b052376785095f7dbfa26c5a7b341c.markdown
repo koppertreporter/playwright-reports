@@ -1,0 +1,262 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: visitReports_drafts_2.spec.ts >> Draft Visit Reports - details, sorting and recipients >> TC:22204 - [Draft VR] Verify that 'Email notifications' dropdown is editable
+- Location: playwright/specs/visitReports_drafts_2.spec.ts:322:7
+
+# Error details
+
+```
+Error: Users linked to the enterprise are listed
+
+expect(locator).toBeVisible() failed
+
+Locator: locator('.rc-select-dropdown:not(.rc-select-dropdown-hidden) .rc-select-item-option:has-text("@")').filter({ hasText: 'xw2gg8q7kk@euploading.com' }).first()
+Expected: visible
+Timeout: 20000ms
+Error: element(s) not found
+
+Call log:
+  - Users linked to the enterprise are listed with timeout 20000ms
+  - waiting for locator('.rc-select-dropdown:not(.rc-select-dropdown-hidden) .rc-select-item-option:has-text("@")').filter({ hasText: 'xw2gg8q7kk@euploading.com' }).first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Overview":
+    - link "Overview":
+      - /url: /apps/overview
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+  - menuitem "Admin":
+    - link "Admin":
+      - /url: /apps/admin
+- text: AGROCENTRO ABONOS VELEZ S.L.
+- img "user"
+- text: Playwright DudeoxTUNBp
+- complementary:
+  - menu:
+    - menuitem "swap Side Effects":
+      - img "swap"
+      - link "Side Effects":
+        - /url: /apps/protect/side-effects
+    - menuitem "Visit reports":
+      - img
+      - link "Visit reports":
+        - /url: /apps/protect/visit-reports
+    - menuitem "search Solution finder":
+      - img "search"
+      - link "Solution finder":
+        - /url: /apps/protect/solution-finder
+  - menu:
+    - menuitem "Info center":
+      - img
+      - link "Info center":
+        - /url: https://koppertone.productfruits.help/en
+        - text: Info center
+        - img
+  - img "left"
+- main:
+  - link:
+    - /url: /apps/protect/visit-reports
+    - img
+  - heading "DraftRecipients lWjvUs" [level=2]
+  - separator
+  - text: Date and location
+  - textbox "01-12-2026":
+    - /placeholder: Select date
+  - img "calendar"
+  - combobox
+  - text: AGROCENTRO ABONOS VELEZ EL MORCHE
+  - separator
+  - text: Title
+  - textbox "Title": DraftRecipients lWjvUs
+  - text: E-mail notifications
+  - combobox [expanded]:
+    - listbox:
+      - option "73jslmvmxh@euploading.com"
+  - text: Nobody Playwright DudeQWTVajj 73jslmvmxh@euploading.com Yuliya Koppert yhalamay@koppert.nl mmykhalevych mmykhalevych@koppert.nl Playwright DudePAEcDpm olx900d2sy@euploading.com plopperdeplopperdeplop jgayman+62154723457@koppert.nl General notes
+  - textbox "Start typing...": Automated test visit report
+  - button "Attachments":
+    - img
+    - text: Attachments
+  - separator
+  - tablist:
+    - tab "+ Cultivar"
+  - strong: Observations
+  - button "+ Scoutable"
+  - separator
+  - button "Cancel"
+  - button "Delete draft"
+  - button "Save as draft" [disabled]
+  - button "Create visit report"
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  243 |     // Changing the location while scoutable data is unsaved raises its own guard.
+  244 |     if (await visitReports.leaveGuardModal.modal.isVisible().catch(() => false)) {
+  245 |       await visitReports.leaveGuardModal.cancelButton.click();
+  246 |     }
+  247 | 
+  248 |     await visitReports.saveAsDraftButton.first().scrollIntoViewIfNeeded();
+  249 |     await visitReports.saveAsDraftButton.first().click();
+  250 |     await expect(general.toastNotificationWithText(updatedTitle)).toBeVisible({ timeout: 30000 });
+  251 | 
+  252 |     // Everything survives a reload and the form is pristine again
+  253 |     await page.reload();
+  254 |     await expect(visitReports.titleField).toHaveValue(updatedTitle, { timeout: 30000 });
+  255 |     await expect(visitReports.generalNotesField).toHaveValue(generalNote);
+  256 |     await expect(visitReports.anyCultivarTab(cultivar)).toBeVisible();
+  257 |     await expect(visitReports.saveAsDraftButton.first()).toBeDisabled();
+  258 |   });
+  259 | 
+  260 |   test('TC:22202 - [Draft VR] Verify sorting of draft VRs after date was updated', async ({ page }) => {
+  261 |     test.slow();
+  262 | 
+  263 |     await setupAdvisor(page);
+  264 |     const token = await getTokenFromLocalStorage(page);
+  265 | 
+  266 |     const marker = generateRandomString(6);
+  267 |     const day = (daysAgo: number) => moment.tz(APP_TIMEZONE).subtract(daysAgo, 'days').format('YYYY-MM-DD');
+  268 | 
+  269 |     // Three drafts, one per week
+  270 |     const titles = [`SortA ${marker}`, `SortB ${marker}`, `SortC ${marker}`];
+  271 |     await seedDraft({ title: titles[0], date: day(21), token });
+  272 |     await seedDraft({ title: titles[1], date: day(14), token });
+  273 |     await seedDraft({ title: titles[2], date: day(7), token });
+  274 | 
+  275 |     /** Draft rows in list order, restricted to the ones seeded by this test. */
+  276 |     async function readDraftOrder(): Promise<string[]> {
+  277 |       await page.goto(urls.visitReports);
+  278 |       await page.waitForLoadState('domcontentloaded');
+  279 |       await visitReportsPage.searchVisitReports(page, marker);
+  280 |       await expect(visitReports.listRows.first()).toBeVisible({ timeout: 30000 });
+  281 |       const rows = await visitReportsPage.getListTitles(page);
+  282 |       return rows.filter((title) => title.includes(marker));
+  283 |     }
+  284 | 
+  285 |     async function expectDraftsSortedByDateDesc(expected: string[]) {
+  286 |       const actual = await readDraftOrder();
+  287 |       expect(actual, 'Draft VRs must be listed newest date first').toEqual(expected);
+  288 |     }
+  289 | 
+  290 |     // Baseline: newest date on top
+  291 |     await expectDraftsSortedByDateDesc([titles[2], titles[1], titles[0]]);
+  292 | 
+  293 |     // Move draft A into the current week -> it climbs to the top
+  294 |     await openDraft(page, titles[0]);
+  295 |     await setDraftDate(page, day(1));
+  296 |     await saveDraft(page, titles[0]);
+  297 |     await expectDraftsSortedByDateDesc([titles[0], titles[2], titles[1]]);
+  298 | 
+  299 |     // Move draft B into the current week too, on an earlier day than A
+  300 |     await openDraft(page, titles[1]);
+  301 |     await setDraftDate(page, day(2));
+  302 |     await saveDraft(page, titles[1]);
+  303 |     await expectDraftsSortedByDateDesc([titles[0], titles[1], titles[2]]);
+  304 | 
+  305 |     // Push draft C back to the oldest week -> it drops to the bottom
+  306 |     await openDraft(page, titles[2]);
+  307 |     await setDraftDate(page, day(21));
+  308 |     await saveDraft(page, titles[2]);
+  309 |     await expectDraftsSortedByDateDesc([titles[0], titles[1], titles[2]]);
+  310 |   });
+  311 | 
+  312 |   async function setDraftDate(page: Page, isoDate: string) {
+  313 |     await visitReportsPage.pickDate(page, isoDate);
+  314 |   }
+  315 | 
+  316 |   async function saveDraft(page: Page, title: string) {
+  317 |     await visitReports.saveAsDraftButton.first().scrollIntoViewIfNeeded();
+  318 |     await visitReports.saveAsDraftButton.first().click();
+  319 |     await expect(general.toastNotificationWithText(title)).toBeVisible({ timeout: 30000 });
+  320 |   }
+  321 | 
+  322 |   test(`TC:22204 - [Draft VR] Verify that 'Email notifications' dropdown is editable`, async ({ page }) => {
+  323 |     test.slow();
+  324 | 
+  325 |     const recipient = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  326 |     await addUserToEnterprise(ENTERPRISE_ID, recipient.userId);
+  327 |     userIdsToDelete.push(recipient.userId);
+  328 | 
+  329 |     await setupAdvisor(page);
+  330 |     const token = await getTokenFromLocalStorage(page);
+  331 |     const title = `DraftRecipients ${generateRandomString(6)}`;
+  332 |     await seedDraft({ title, token });
+  333 | 
+  334 |     await openDraft(page, title);
+  335 | 
+  336 |     // A draft created without recipients shows 'Nobody'
+  337 |     await expect(visitReports.emailNotificationsField).toContainText(/Nobody/i, { timeout: 20000 });
+  338 | 
+  339 |     await visitReports.emailNotificationsField.click();
+  340 |     await expect(visitReports.emailNotificationsOptions.first()).toBeVisible({ timeout: 20000 });
+  341 | 
+  342 |     const recipientOption = visitReports.emailNotificationsOptions.filter({ hasText: recipient.email }).first();
+> 343 |     await expect(recipientOption, 'Users linked to the enterprise are listed').toBeVisible({ timeout: 20000 });
+      |                                                                                ^ Error: Users linked to the enterprise are listed
+  344 |     await recipientOption.click();
+  345 | 
+  346 |     // Each option renders "<name>\n<email>" - keep only the address for later lookups.
+  347 |     const otherOption = visitReports.emailNotificationsOptions.filter({ hasNotText: recipient.email }).first();
+  348 |     const otherEmail = ((await otherOption.innerText()).match(/[^\s]+@[^\s]+/) || [''])[0];
+  349 |     expect(otherEmail, 'A second enterprise member is required for this scenario').toBeTruthy();
+  350 |     await otherOption.click();
+  351 |     await page.keyboard.press('Escape');
+  352 | 
+  353 |     await visitReports.saveAsDraftButton.first().scrollIntoViewIfNeeded();
+  354 |     await visitReports.saveAsDraftButton.first().click();
+  355 |     await expect(general.toastNotificationWithText(title)).toBeVisible({ timeout: 30000 });
+  356 | 
+  357 |     // The selection survives a reload. The closed control renders user names, the dropdown emails.
+  358 |     await page.reload();
+  359 |     await expect(visitReports.emailNotificationsField).toContainText(recipient.name, { timeout: 30000 });
+  360 | 
+  361 |     await visitReports.emailNotificationsField.click();
+  362 |     await expect(visitReports.emailNotificationsOptions.first()).toBeVisible({ timeout: 20000 });
+  363 |     await expect(visitReports.emailNotificationsOptions.filter({ hasText: recipient.email }).first()).toHaveClass(
+  364 |       /rc-select-item-option-selected/,
+  365 |     );
+  366 |     await expect(visitReports.emailNotificationsOptions.filter({ hasText: otherEmail }).first()).toHaveClass(
+  367 |       /rc-select-item-option-selected/,
+  368 |     );
+  369 | 
+  370 |     // Saving a draft never sends the visit report email
+  371 |     const emailUser = recipient.email.split('@')[0];
+  372 |     const received = await emailHelper.getEmailCountBySubject(emailUser, 'visit report');
+  373 |     expect(received, 'A draft must not trigger the visit report email').toBe(0);
+  374 | 
+  375 |     // Deselecting everyone falls back to 'Nobody'
+  376 |     await visitReports.emailNotificationsOptions.filter({ hasText: recipient.email }).first().click();
+  377 |     await visitReports.emailNotificationsOptions.filter({ hasText: otherEmail }).first().click();
+  378 |     await page.keyboard.press('Escape');
+  379 |     await expect(visitReports.emailNotificationsField).toContainText(/Nobody/i, { timeout: 20000 });
+  380 | 
+  381 |     await visitReports.saveAsDraftButton.first().click();
+  382 |     await expect(general.toastNotificationWithText(title)).toBeVisible({ timeout: 30000 });
+  383 |     await expect(visitReports.emailNotificationsField).toContainText(/Nobody/i);
+  384 |   });
+  385 | });
+  386 | 
+```

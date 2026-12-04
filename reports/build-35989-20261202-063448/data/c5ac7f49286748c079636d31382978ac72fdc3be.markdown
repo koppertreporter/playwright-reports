@@ -1,0 +1,285 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17664 - [Cancellation] zero cannot be entered during order editing when adding a new product
+- Location: playwright/specs/orders.spec.ts:1159:7
+
+# Error details
+
+```
+Error: Timeout 8000ms exceeded while waiting on the predicate
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudedPSFfZB
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudedPSFfZB!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  266 | 
+  267 |     const cb = label.locator('input[type="checkbox"]').first();
+  268 |     const cbVisible = await cb.isVisible().catch(() => false);
+  269 |     if (cbVisible) {
+  270 |       await expect(cb).toBeEnabled();
+  271 |       const checked = await cb.isChecked().catch(() => false);
+  272 |       if (!checked) await label.click();
+  273 |     } else {
+  274 |       await label.click();
+  275 |     }
+  276 | 
+  277 |     await orders.productAddButton.click();
+  278 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  279 |   },
+  280 | 
+  281 |   async addAnyProductFromModal(orders: ReturnType<typeof ordersSelectors>, page: Page): Promise<string> {
+  282 |     const label = orders.productModalUncheckedProducts.first();
+  283 |     await expect(label).toBeVisible({ timeout: 20000 });
+  284 | 
+  285 |     const productName = ((await label.textContent()) || '').replace(/\s+/g, ' ').trim();
+  286 |     await label.click();
+  287 | 
+  288 |     await orders.productAddButton.click();
+  289 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  290 | 
+  291 |     return productName;
+  292 |   },
+  293 | 
+  294 |   // The modal lists every product whatever the order's delivery date, and one that cannot be delivered
+  295 |   // by then is still added - with a readonly quantity and Save disabled. Pick, among the products not
+  296 |   // yet on the order, the first the order form will accept (see isProductOrderableOn). Each checkbox
+  297 |   // carries the product id in its testid, so the choice is made against ids, not names.
+  298 |   async addOrderableProductFromModal(
+  299 |     orders: ReturnType<typeof ordersSelectors>,
+  300 |     page: Page,
+  301 |     orderableProductIds: string[],
+  302 |   ): Promise<string> {
+  303 |     await expect(orders.productModalUncheckedProducts.first()).toBeVisible({ timeout: 20000 });
+  304 | 
+  305 |     const orderable = new Set(orderableProductIds);
+  306 |     const uncheckedIds = await orders.productModalUncheckedProducts
+  307 |       .locator('input[type="checkbox"]')
+  308 |       .evaluateAll((inputs) =>
+  309 |         inputs.map((input) => (input.getAttribute('data-testid') || '').replace('add-product-checkbox:', '')),
+  310 |       );
+  311 |     const productId = uncheckedIds.find((id) => orderable.has(id));
+  312 |     if (!productId) {
+  313 |       throw new Error(
+  314 |         `None of the ${uncheckedIds.length} products offered by the Add product modal can be ordered for this ` +
+  315 |           `order's delivery date (${orderable.size} orderable in the catalog)`,
+  316 |       );
+  317 |     }
+  318 | 
+  319 |     const label = orders.productModalUncheckedProducts
+  320 |       .filter({ has: page.locator(`input[data-testid="add-product-checkbox:${productId}"]`) })
+  321 |       .first();
+  322 |     const productName = ((await label.textContent()) || '').replace(/\s+/g, ' ').trim();
+  323 |     await label.click();
+  324 | 
+  325 |     await orders.productAddButton.click();
+  326 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  327 | 
+  328 |     return productName;
+  329 |   },
+  330 | 
+  331 |   async expectZeroRejectedOrTriggersDeletion(
+  332 |     orders: ReturnType<typeof ordersSelectors>,
+  333 |     page: Page,
+  334 |     productName: string,
+  335 |   ) {
+  336 |     const row = getProductRowByName(orders, page, productName);
+  337 |     const qty = getQtyInputInRow(row);
+  338 | 
+  339 |     await qty.focus();
+  340 |     await page.keyboard.press('Tab');
+  341 | 
+  342 |     await page.waitForTimeout(250);
+  343 | 
+  344 |     await expect
+  345 |       .poll(
+  346 |         async () => {
+  347 |           const val = await qty.inputValue().catch(() => '');
+  348 |           const saveEnabled = await orders.saveButton.isEnabled().catch(() => false);
+  349 | 
+  350 |           if (val !== '0' || !saveEnabled) return 'rejected-or-disabled';
+  351 | 
+  352 |           await orders.saveButton.click();
+  353 | 
+  354 |           const modalVisible = await orders.deletingQuantitiesModal.isVisible().catch(() => false);
+  355 |           if (modalVisible) {
+  356 |             const canCancel = await orders.deletingQuantitiesCancelButton.isVisible().catch(() => false);
+  357 |             if (canCancel) await orders.deletingQuantitiesCancelButton.click();
+  358 |             await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  359 |             return 'treated-as-deletion';
+  360 |           }
+  361 | 
+  362 |           return 'still-accepted';
+  363 |         },
+  364 |         { timeout: 8000 },
+  365 |       )
+> 366 |       .not.toBe('still-accepted');
+      |            ^ Error: Timeout 8000ms exceeded while waiting on the predicate
+  367 |   },
+  368 | 
+  369 |   async scanProductModalForImagePresence(
+  370 |     orders: ReturnType<typeof ordersSelectors>,
+  371 |     scanN = 20,
+  372 |   ): Promise<{ foundWithImage: boolean; foundWithoutImage: boolean; oneImageSrc: string }> {
+  373 |     const labels = orders.productModalProductLabels;
+  374 |     await expect(labels.first()).toBeVisible({ timeout: 20000 });
+  375 | 
+  376 |     const total = await labels.count();
+  377 |     const n = Math.min(scanN, total);
+  378 | 
+  379 |     let foundWithImage = false;
+  380 |     let foundWithoutImage = false;
+  381 |     let oneImageSrc = '';
+  382 | 
+  383 |     for (let i = 0; i < n; i++) {
+  384 |       const label = labels.nth(i);
+  385 |       const img = label.locator('img').first();
+  386 | 
+  387 |       const hasImg = await img.isVisible().catch(() => false);
+  388 |       if (hasImg) {
+  389 |         const src = (await img.getAttribute('src')) || '';
+  390 |         if (src.trim()) {
+  391 |           foundWithImage = true;
+  392 |           oneImageSrc = src;
+  393 |           break;
+  394 |         }
+  395 |       } else {
+  396 |         foundWithoutImage = true;
+  397 |       }
+  398 |     }
+  399 | 
+  400 |     return { foundWithImage, foundWithoutImage, oneImageSrc };
+  401 |   },
+  402 | 
+  403 |   async verifyAddProductModalHasAtLeastOneVisual(
+  404 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  405 |     page: Page,
+  406 |     opts?: { scanN?: number },
+  407 |   ): Promise<{ oneImageSrc: string }> {
+  408 |     const scanN = opts?.scanN ?? 30;
+  409 | 
+  410 |     const labels = ordersSel.productModalProductLabels;
+  411 |     await expect(labels.first()).toBeVisible({ timeout: 20000 });
+  412 | 
+  413 |     const total = await labels.count();
+  414 |     const n = Math.min(scanN, total);
+  415 | 
+  416 |     let foundAnyVisual = false;
+  417 |     let oneImageSrc = '';
+  418 | 
+  419 |     for (let i = 0; i < n; i++) {
+  420 |       const label = labels.nth(i);
+  421 | 
+  422 |       const img = label.locator('img').first();
+  423 |       const svg = label.locator('svg').first();
+  424 | 
+  425 |       const imgVisible = await img.isVisible().catch(() => false);
+  426 |       const svgVisible = await svg.isVisible().catch(() => false);
+  427 | 
+  428 |       if (imgVisible) {
+  429 |         foundAnyVisual = true;
+  430 | 
+  431 |         const src = ((await img.getAttribute('src')) || '').trim();
+  432 |         if (!oneImageSrc && src) oneImageSrc = src;
+  433 |         continue;
+  434 |       }
+  435 | 
+  436 |       if (svgVisible) {
+  437 |         foundAnyVisual = true;
+  438 |         continue;
+  439 |       }
+  440 |     }
+  441 | 
+  442 |     expect(
+  443 |       foundAnyVisual,
+  444 |       'Expected at least one product in Add product modal to show an image or placeholder icon (img or svg)',
+  445 |     ).toBeTruthy();
+  446 | 
+  447 |     return { oneImageSrc };
+  448 |   },
+  449 | 
+  450 |   async verifyApiNoImageProductShowsPlaceholderInModal(
+  451 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  452 |     page: Page,
+  453 |     productsFlat: any[],
+  454 |   ): Promise<void> {
+  455 |     const noImageItem = (productsFlat || []).find((p: any) => !getProductImageUrlFromApiItem(p));
+  456 | 
+  457 |     if (!noImageItem) {
+  458 |       expect.soft(true).toBeTruthy();
+  459 |       return;
+  460 |     }
+  461 | 
+  462 |     const name = getProductNameFromApiItem(noImageItem);
+  463 |     if (!name) {
+  464 |       expect.soft(true).toBeTruthy();
+  465 |       return;
+  466 |     }
+```
