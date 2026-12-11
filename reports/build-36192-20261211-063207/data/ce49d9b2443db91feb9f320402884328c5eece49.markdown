@@ -1,0 +1,326 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: lagBuster.spec.ts >> Planner - Lag Buster >> TC:14330 - Verify modal DOES appear when clients work on SAME location (editing)
+- Location: playwright/specs/lagBuster.spec.ts:623:7
+
+# Error details
+
+```
+Error: expect(locator).toBeEnabled() failed
+
+Locator: getByRole('button', { name: /^Order$/i }).first()
+Expected: enabled
+Timeout: 30000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeEnabled" with timeout 30000ms
+  - waiting for getByRole('button', { name: /^Order$/i }).first()
+    21 × locator resolved to <button disabled type="button" class="ant-btn ant-btn-primary ant-btn-sm sc-koXPp cVMNbI">…</button>
+       - unexpected value "disabled"
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudeptlFuaB
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - heading "Planner" [level=2]
+  - separator
+  - text: Locations Plkw P. van Geest B.V. - Loc. Gerbera
+  - combobox
+  - switch [checked]
+  - text: Order mode
+  - textbox "Search..."
+  - img
+  - text: "Week selection:"
+  - textbox "week 44 - 2026":
+    - /placeholder: Start week
+  - img "calendar"
+  - text: "-"
+  - textbox "week 2 - 2027":
+    - /placeholder: End week
+  - img "calendar"
+  - img
+  - text: Plkw P. van Geest B.V. - Loc. Gerbera week 2 Mon 11-01 Tue 12-01 Wed 13-01 Thu 14-01 Fri 15-01 week 1 Mon 04-01 Tue 05-01 Wed 06-01 Thu 07-01 Fri 08-01 week 53 Mon 28-12 Tue 29-12 Wed 30-12 Thu 31-12 week 52 Mon 21-12
+  - img
+  - text: Tue 22-12
+  - img
+  - text: Wed 23-12 Thu 24-12 week 51 Mon 14-12 Tue 15-12
+  - img
+  - text: Wed 16-12 Thu 17-12 Fri 18-12 week 50 week 49 week 48 week 47 week 46 week 45 week 44
+  - img
+  - text: Halyosan/single bag of 2 traps Pherodis Halyomorpha halys (bag with 2 capsules) + Add product
+  - textbox: "22"
+  - textbox: "5"
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - spinbutton: "1"
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - spinbutton: "2"
+  - textbox
+  - textbox
+  - textbox
+  - text: — — — — — — — — — — — — — — All rights reserved. © Koppert 2026
+  - button "Digital Assistant":
+    - img
+    - text: Digital Assistant
+- dialog:
+  - img "warning"
+  - text: Your changes were discarded
+  - button:
+    - img
+  - text: Your changes were discarded. Newer data was received for a location you were editing. The new data is now visible.
+  - list:
+    - listitem: "Updated: Plkw P. van Geest B.V. - Loc. Gerbera"
+  - separator
+  - button "Close"
+```
+
+# Test source
+
+```ts
+  3215 |   // render as a normal order box; a sufficiently distant date yields a standard order (SO).
+  3216 |   async getFirstOrderableDeliveryDate(page: Page, minDaysAhead = 14): Promise<string> {
+  3217 |     const allInputs = page.locator('input[data-testid^="orderable-cell:"]');
+  3218 |     const count = await allInputs.count();
+  3219 | 
+  3220 |     const today = new Date();
+  3221 |     today.setHours(0, 0, 0, 0);
+  3222 | 
+  3223 |     let earliestFallback = '';
+  3224 |     for (let i = 0; i < count; i++) {
+  3225 |       const input = allInputs.nth(i);
+  3226 |       if ((await input.getAttribute('readonly')) !== null) continue;
+  3227 |       if (!(await input.isEditable().catch(() => false))) continue;
+  3228 | 
+  3229 |       const testId = (await input.getAttribute('data-testid')) || '';
+  3230 |       const match = testId.match(/(\d{4}-\d{2}-\d{2})/);
+  3231 |       if (!match) continue;
+  3232 | 
+  3233 |       if (!earliestFallback) earliestFallback = match[1];
+  3234 | 
+  3235 |       const daysAhead = Math.round((new Date(match[1]).getTime() - today.getTime()) / 86400000);
+  3236 |       if (daysAhead >= minDaysAhead) return match[1];
+  3237 |     }
+  3238 | 
+  3239 |     if (earliestFallback) return earliestFallback;
+  3240 |     throw new Error('No editable orderable planner cell with a resolvable delivery date was found');
+  3241 |   },
+  3242 | 
+  3243 |   async getDateKeyForDate(deliveryDate: string): Promise<string> {
+  3244 |     const [, month, day] = deliveryDate.split('-');
+  3245 |     return `${day}-${month}`;
+  3246 |   },
+  3247 | 
+  3248 |   async addProductFromPlanner(page: Page, productName: string = 'Aphidius'): Promise<void> {
+  3249 |     const planner = plannerSelectors(page);
+  3250 | 
+  3251 |     const initialRowCount = await planner.productRows.count();
+  3252 | 
+  3253 |     await expect(planner.addProductButton).toBeVisible({ timeout: 15000 });
+  3254 |     await planner.addProductButton.click();
+  3255 | 
+  3256 |     await expect(planner.addProductModal).toBeVisible({ timeout: 10000 });
+  3257 |     await expect(planner.addProductModalSearchInput).toBeVisible({ timeout: 10000 });
+  3258 | 
+  3259 |     await planner.addProductModalSearchInput.fill(productName);
+  3260 |     await page.waitForTimeout(2000);
+  3261 | 
+  3262 |     const allMatchingRows = page
+  3263 |       .locator('.ant-modal:visible')
+  3264 |       .locator('.ant-checkbox-wrapper')
+  3265 |       .filter({ hasText: productName });
+  3266 | 
+  3267 |     const count = await allMatchingRows.count();
+  3268 |     let uncheckedRow = null;
+  3269 | 
+  3270 |     for (let i = 0; i < count; i++) {
+  3271 |       const row = allMatchingRows.nth(i);
+  3272 |       const checkbox = row.locator('input[type="checkbox"]');
+  3273 |       const isChecked = await checkbox.isChecked();
+  3274 | 
+  3275 |       if (!isChecked) {
+  3276 |         uncheckedRow = row;
+  3277 |         break;
+  3278 |       }
+  3279 |     }
+  3280 | 
+  3281 |     if (!uncheckedRow) {
+  3282 |       throw new Error('product already checked');
+  3283 |     }
+  3284 | 
+  3285 |     await uncheckedRow.click();
+  3286 |     await page.waitForTimeout(500);
+  3287 | 
+  3288 |     await expect(planner.addProductModalAddButton).toBeEnabled({ timeout: 10000 });
+  3289 |     await planner.addProductModalAddButton.click();
+  3290 | 
+  3291 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  3292 | 
+  3293 |     await expect(planner.productRows).toHaveCount(initialRowCount + 1, { timeout: 10000 });
+  3294 |     await page.waitForTimeout(1000);
+  3295 |   },
+  3296 | 
+  3297 |   async setProductQuantity(page: Page, productName: string | null, quantity: number, inputIndex: number = 0) {
+  3298 |     const planner = plannerSelectors(page);
+  3299 | 
+  3300 |     const input = productName
+  3301 |       ? planner.orderableInputsByShortName(getShortProductName(productName)).nth(inputIndex)
+  3302 |       : planner.orderableInputs.nth(inputIndex);
+  3303 | 
+  3304 |     await expect(input).toBeVisible({ timeout: 30000 });
+  3305 |     await input.click();
+  3306 |     await input.fill(String(quantity));
+  3307 |     await page.keyboard.press('Tab');
+  3308 |     await page.waitForTimeout(2000);
+  3309 |   },
+  3310 | 
+  3311 |   async clickOrderButton(page: Page) {
+  3312 |     const planner = plannerSelectors(page);
+  3313 | 
+  3314 |     await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+> 3315 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+       |                                       ^ Error: expect(locator).toBeEnabled() failed
+  3316 |     await planner.orderButton.click();
+  3317 | 
+  3318 |     const handled = await this.handleOrderReferencesMandatoryIfNeeded(page);
+  3319 |     if (handled) {
+  3320 |       await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+  3321 |       await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  3322 |       await planner.orderButton.click();
+  3323 |     }
+  3324 |   },
+  3325 | 
+  3326 |   async confirmOrdering(page: Page) {
+  3327 |     const planner = plannerSelectors(page);
+  3328 | 
+  3329 |     await this.clickOrderButton(page);
+  3330 | 
+  3331 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  3332 |     await planner.orderConfirmationModalConfirmButton.click();
+  3333 |   },
+  3334 | 
+  3335 |   async setQuantityAndOrder(page: Page, productName: string, quantity: number, inputIndex: number = 0) {
+  3336 |     await this.setProductQuantity(page, productName, quantity, inputIndex);
+  3337 |     await this.confirmOrdering(page);
+  3338 |   },
+  3339 | 
+  3340 |   async addProductAndOrder(page: Page, productName: string = 'Aphidius', quantity: number = 5) {
+  3341 |     await this.addProductFromPlanner(page, productName);
+  3342 |     await this.setProductQuantity(page, productName, quantity, 0);
+  3343 |     await this.confirmOrdering(page);
+  3344 |   },
+  3345 | 
+  3346 |   async fillReferenceInOrderDetailsModal(page: Page): Promise<boolean> {
+  3347 |     const planner = plannerSelectors(page);
+  3348 | 
+  3349 |     const refInput = planner.orderDetailsModalOrderReferenceInput;
+  3350 |     if (!(await refInput.isVisible({ timeout: 2000 }).catch(() => false))) {
+  3351 |       await planner.orderDetailsModalCloseIcon.click().catch(() => {});
+  3352 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3353 |       return false;
+  3354 |     }
+  3355 | 
+  3356 |     // The app disables the reference field while an order still carries its temporary #NSO- id, and
+  3357 |     // there it never becomes editable - fill() used to sit out its full 30s against it. Wait briefly
+  3358 |     // so a field disabled only while the modal renders is still filled, and skip one that stays so.
+  3359 |     const becameEditable = await expect(refInput)
+  3360 |       .toBeEditable({ timeout: 5000 })
+  3361 |       .then(() => true)
+  3362 |       .catch(() => false);
+  3363 |     if (!becameEditable) {
+  3364 |       await planner.orderDetailsModalCloseIcon.click().catch(() => {});
+  3365 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3366 |       return false;
+  3367 |     }
+  3368 | 
+  3369 |     const currentRef = (await refInput.inputValue()).trim();
+  3370 |     if (currentRef) {
+  3371 |       await planner.orderDetailsModalCloseIcon.click();
+  3372 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3373 |       return false;
+  3374 |     }
+  3375 | 
+  3376 |     await refInput.fill(`REF-${Date.now()}`);
+  3377 | 
+  3378 |     const saveEnabled = await planner.orderDetailsModalSaveButton.isEnabled({ timeout: 3000 }).catch(() => false);
+  3379 |     if (saveEnabled) {
+  3380 |       await planner.orderDetailsModalSaveButton.click();
+  3381 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3382 |       return true;
+  3383 |     }
+  3384 | 
+  3385 |     await planner.orderDetailsModalCloseIcon.click();
+  3386 |     await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3387 |     return false;
+  3388 |   },
+  3389 | 
+  3390 |   async fillOrderReferencesForAllVisibleOrders(page: Page) {
+  3391 |     const planner = plannerSelectors(page);
+  3392 | 
+  3393 |     const headers = planner.dateHeadersWithOrderIndicator;
+  3394 |     const count = await headers.count();
+  3395 | 
+  3396 |     for (let i = 0; i < count; i++) {
+  3397 |       const header = headers.nth(i);
+  3398 |       if (!(await header.isVisible().catch(() => false))) continue;
+  3399 | 
+  3400 |       const cubeIcon = header.locator('svg[viewBox="0 0 48 48"]').first();
+  3401 |       if (!(await cubeIcon.isVisible().catch(() => false))) continue;
+  3402 | 
+  3403 |       await this.clickOrderCube(cubeIcon);
+  3404 | 
+  3405 |       await page.waitForTimeout(500);
+  3406 | 
+  3407 |       const modalVisible = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  3408 | 
+  3409 |       if (modalVisible) {
+  3410 |         await this.fillReferenceInOrderDetailsModal(page);
+  3411 |       } else {
+  3412 |         const popupVisible = await planner.dateHeaderPopup.isVisible({ timeout: 2000 }).catch(() => false);
+  3413 |         if (popupVisible) {
+  3414 |           const openButtons = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i });
+  3415 |           const btnCount = await openButtons.count();
+```

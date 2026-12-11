@@ -1,0 +1,290 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: lagBuster.spec.ts >> Planner - Lag Buster >> TC:14335 - Check 'Your changes were discarded' modal after saving Order details but not to perform order for the SAME location
+- Location: playwright/specs/lagBuster.spec.ts:1903:7
+
+# Error details
+
+```
+Error: Expected to have orderable inputs on planner
+
+expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received:   0
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeHjxpaXt
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeHjxpaXt!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1823 | 
+  1824 |         if (timeMatch) {
+  1825 |           const minutes = parseInt(timeMatch[1], 10);
+  1826 |           const seconds = parseInt(timeMatch[2], 10);
+  1827 |           const totalSeconds = minutes * 60 + seconds;
+  1828 | 
+  1829 |           if (totalSeconds > 5) {
+  1830 |             const waitTime = Math.max(0, (totalSeconds - 3) * 1000);
+  1831 |             console.log(`Waiting ${waitTime}ms to be 2-3 seconds before deadline expiry`);
+  1832 |             await page.waitForTimeout(waitTime);
+  1833 |           }
+  1834 |         }
+  1835 |       }
+  1836 | 
+  1837 |       await product3Input.scrollIntoViewIfNeeded();
+  1838 |       const p3SavedVal = (await product3Input.inputValue()).trim();
+  1839 |       const p3FillVal = String((parseInt(p3SavedVal || '0', 10) || 0) + 20);
+  1840 |       await product3Input.click();
+  1841 |       await product3Input.fill(p3FillVal);
+  1842 |       await product3Input.press('Tab');
+  1843 |       await page.waitForTimeout(1000);
+  1844 | 
+  1845 |       await confirmOrderOnClient1(page);
+  1846 | 
+  1847 |       await expect(
+  1848 |         planner2.changesDiscardedModal,
+  1849 |         '"Your changes were discarded" modal should appear for Client 2',
+  1850 |       ).toBeVisible({ timeout: 60000 });
+  1851 | 
+  1852 |       const client2ModalText = await planner2.changesDiscardedModal.textContent();
+  1853 |       const cleanLocationName = locationName.replace(/✓/g, '').trim();
+  1854 |       expect(
+  1855 |         client2ModalText,
+  1856 |         `Modal should mention location "${cleanLocationName}" where changes were performed`,
+  1857 |       ).toContain(cleanLocationName);
+  1858 | 
+  1859 |       await expect(planner2.changesDiscardedModalUpdatedInfo).toBeVisible({ timeout: 5000 });
+  1860 | 
+  1861 |       let deadlineModalWasVisible = false;
+  1862 |       if (deadlineTimerVisible) {
+  1863 |         deadlineModalWasVisible = await planner2.deadlineExpiredModal.isVisible({ timeout: 5000 }).catch(() => false);
+  1864 |         if (deadlineModalWasVisible) {
+  1865 |           const modals = page2.locator('.ant-modal:visible');
+  1866 |           const modalCount = await modals.count();
+  1867 |           console.log(`Found ${modalCount} visible modals`);
+  1868 | 
+  1869 |           const discardedModalZIndex = await planner2.changesDiscardedModal
+  1870 |             .locator('xpath=ancestor::div[contains(@class,"ant-modal-wrap")][1]')
+  1871 |             .evaluate((el) => window.getComputedStyle(el).zIndex)
+  1872 |             .catch(() => '0');
+  1873 | 
+  1874 |           const deadlineModalZIndex = await planner2.deadlineExpiredModal
+  1875 |             .locator('xpath=ancestor::div[contains(@class,"ant-modal-wrap")][1]')
+  1876 |             .evaluate((el) => window.getComputedStyle(el).zIndex)
+  1877 |             .catch(() => '0');
+  1878 | 
+  1879 |           expect(
+  1880 |             parseInt(discardedModalZIndex, 10),
+  1881 |             '"Your changes were discarded" modal should be above Deadline modal',
+  1882 |           ).toBeGreaterThan(parseInt(deadlineModalZIndex, 10));
+  1883 |         }
+  1884 |       }
+  1885 | 
+  1886 |       await planner2.changesDiscardedModalCloseButton.click();
+  1887 |       await expect(planner2.changesDiscardedModal).not.toBeVisible({ timeout: 5000 });
+  1888 | 
+  1889 |       if (deadlineModalWasVisible) {
+  1890 |         await expect(
+  1891 |           planner2.deadlineExpiredModal,
+  1892 |           'Deadline modal should still be displayed after closing discarded modal',
+  1893 |         ).toBeVisible({ timeout: 5000 });
+  1894 |       }
+  1895 | 
+  1896 |       const syncedValue3 = await product3InputClient2.inputValue();
+  1897 |       expect(syncedValue3, `Client 2 should see qty=${p3FillVal} after sync, not 888`).toBe(p3FillVal);
+  1898 |     }
+  1899 | 
+  1900 |     await context2.close();
+  1901 |   });
+  1902 | 
+  1903 |   test(`TC:14335 - Check 'Your changes were discarded' modal after saving Order details but not to perform order for the SAME location`, async ({
+  1904 |     page,
+  1905 |     browser,
+  1906 |   }) => {
+  1907 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1908 |     userIdsToDelete.push(user1.userId);
+  1909 | 
+  1910 |     await page.goto(urls.orderPlanner);
+  1911 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  1912 | 
+  1913 |     const locationName = await selectSingleLocation(page, planner);
+  1914 | 
+  1915 |     await plannerPage.switchOrderMode(page, true);
+  1916 |     await plannerPage.ensureMatrixHasProducts(page);
+  1917 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1918 | 
+  1919 |     const { context2, page2, planner2 } = await setupClient2(browser, user1, locationName);
+  1920 | 
+  1921 |     const allInputs = planner.orderableInputs;
+  1922 |     const inputCount = await allInputs.count();
+> 1923 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+       |                                                                        ^ Error: Expected to have orderable inputs on planner
+  1924 | 
+  1925 |     let targetTestId = '';
+  1926 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  1927 |       const tempInput = allInputs.nth(i);
+  1928 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  1929 |       if (!isEditable) continue;
+  1930 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  1931 |       if (isDisabled) continue;
+  1932 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  1933 |       if (!testId) continue;
+  1934 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  1935 |       if (!productMatch) continue;
+  1936 |       targetTestId = testId;
+  1937 |       break;
+  1938 |     }
+  1939 |     expect(targetTestId, 'Expected to find an editable cell').toBeTruthy();
+  1940 | 
+  1941 |     const targetInput = page.locator(`input[data-testid="${targetTestId}"]`);
+  1942 |     await targetInput.scrollIntoViewIfNeeded();
+  1943 |     const currentValue = (await targetInput.inputValue()).trim();
+  1944 |     const newValue = currentValue === '3' ? '10' : '3';
+  1945 |     await targetInput.click();
+  1946 |     await targetInput.fill(newValue);
+  1947 |     await targetInput.press('Tab');
+  1948 | 
+  1949 |     await plannerPage.clickOrderButton(page);
+  1950 | 
+  1951 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  1952 |     await planner.orderConfirmationModalConfirmButton.click();
+  1953 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  1954 | 
+  1955 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1956 | 
+  1957 |     await planner.orderModeToggle.click();
+  1958 | 
+  1959 |     const anyModal = page.locator('.ant-modal:visible');
+  1960 |     if (await anyModal.isVisible().catch(() => false)) {
+  1961 |       const discardBtn = anyModal.getByRole('button', { name: /Discard|OK|Continue/i }).first();
+  1962 |       if (await discardBtn.isVisible().catch(() => false)) {
+  1963 |         await discardBtn.click();
+  1964 |         await expect(anyModal).not.toBeVisible({ timeout: 5000 });
+  1965 |       }
+  1966 |     }
+  1967 | 
+  1968 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1969 | 
+  1970 |     const dateHeadersWithOrders = page
+  1971 |       .locator('[data-testid^="date-header:"]')
+  1972 |       .locator('svg[data-icon="check-circle"]');
+  1973 | 
+  1974 |     await expect(dateHeadersWithOrders.first())
+  1975 |       .toBeVisible({ timeout: 10000 })
+  1976 |       .catch(() => {
+  1977 |         console.log('No orders found after creation - test will be skipped');
+  1978 |       });
+  1979 | 
+  1980 |     const dateCount = await dateHeadersWithOrders.count();
+  1981 | 
+  1982 |     if (dateCount > 0) {
+  1983 |       const firstDateIcon = dateHeadersWithOrders.first();
+  1984 |       await firstDateIcon.scrollIntoViewIfNeeded();
+  1985 |       await firstDateIcon.click();
+  1986 | 
+  1987 |       await expect(planner.orderDetailsModal, 'Order details modal should be visible').toBeVisible({
+  1988 |         timeout: 30000,
+  1989 |       });
+  1990 | 
+  1991 |       const orderRefInput = planner.orderDetailsModalOrderReferenceInput;
+  1992 |       await expect(orderRefInput).toBeVisible({ timeout: 10000 });
+  1993 |       await expect(orderRefInput).toBeEditable({ timeout: 5000 });
+  1994 | 
+  1995 |       const testRef = `REF-${Date.now()}`;
+  1996 |       await orderRefInput.scrollIntoViewIfNeeded();
+  1997 |       await orderRefInput.click();
+  1998 |       await orderRefInput.fill(testRef);
+  1999 | 
+  2000 |       const orderNoteTextarea = planner.orderDetailsModalOrderNotesTextarea;
+  2001 |       await expect(orderNoteTextarea).toBeVisible({ timeout: 10000 });
+  2002 |       await expect(orderNoteTextarea).toBeEditable({ timeout: 5000 });
+  2003 | 
+  2004 |       const testNote = `Note ${Date.now()}`;
+  2005 |       await orderNoteTextarea.scrollIntoViewIfNeeded();
+  2006 |       await orderNoteTextarea.click();
+  2007 |       await orderNoteTextarea.fill(testNote);
+  2008 | 
+  2009 |       await expect(planner.orderDetailsModalSaveButton).toBeEnabled({ timeout: 10000 });
+  2010 |       await planner.orderDetailsModalSaveButton.click();
+  2011 | 
+  2012 |       await expect(planner.orderDetailsModal).not.toBeVisible({ timeout: 10000 });
+  2013 | 
+  2014 |       const modalVisible = await planner2.changesDiscardedModal.isVisible({ timeout: 5000 }).catch(() => false);
+  2015 |       expect(
+  2016 |         modalVisible,
+  2017 |         'Modal should NOT appear when saving Order details (not performing order) for the SAME location',
+  2018 |       ).toBe(false);
+  2019 |     }
+  2020 | 
+  2021 |     await context2.close();
+  2022 |   });
+  2023 | 
+```

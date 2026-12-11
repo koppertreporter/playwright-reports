@@ -1,0 +1,289 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:12965 @smoke - Check 'Order confirmation' modal for new ordering
+- Location: playwright/specs/planner_2.spec.ts:401:7
+
+# Error details
+
+```
+Error: Could not find a valid empty orderable cell that triggers the Order button
+
+expect(received).toBeTruthy()
+
+Received: false
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudegUIfhmR
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudegUIfhmR!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  385 | 
+  386 |     const cellTextAfter = await planner.readonlyCellWithValue.textContent();
+  387 |     expect(cellTextAfter?.trim(), 'Expected readonly cell value to remain unchanged after clicking').toBe(
+  388 |       cellTextBefore?.trim(),
+  389 |     );
+  390 | 
+  391 |     const readonlyCellsCountAfterClick = await planner.readonlyCellsWithValues.count();
+  392 |     expect(
+  393 |       readonlyCellsCountAfterClick,
+  394 |       'Expected readonly cells to remain unchanged after clicking (not converted to editable inputs)',
+  395 |     ).toBe(initialReadonlyCellsCount);
+  396 | 
+  397 |     const totalCellsCount = await planner.allQuantityCells.count();
+  398 |     expect(totalCellsCount, 'Expected planner to display cells').toBeGreaterThan(0);
+  399 |   });
+  400 | 
+  401 |   test(`TC:12965 @smoke - Check 'Order confirmation' modal for new ordering`, async ({ page }) => {
+  402 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  403 |     userIdsToDelete.push(user.userId);
+  404 |     // fillOrderReferencesForAllVisibleOrders below saves into every order on screen; deleted orders the
+  405 |     // stale cache still serves would come back as a "Your changes were discarded" push mid-edit.
+  406 |     await cleanupOrdersAndWaitForCache(page);
+  407 | 
+  408 |     await page.goto(urls.orderPlanner);
+  409 | 
+  410 |     await plannerPage.switchOrderMode(page, true);
+  411 | 
+  412 |     // fillOrderReferencesForAllVisibleOrders opens orders from date popups, which leaves the planner and
+  413 |     // reloads it - with several locations, the block it came back for can still be unrendered.
+  414 |     await showOnlyFirstLocation(page);
+  415 | 
+  416 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  417 | 
+  418 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  419 | 
+  420 |     await plannerPage.fillOrderReferencesForAllVisibleOrders(page);
+  421 | 
+  422 |     if (!page.url().includes('/planner')) {
+  423 |       await page.goto(urls.orderPlanner);
+  424 |       await plannerPage.switchOrderMode(page, true);
+  425 |       await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  426 |     }
+  427 | 
+  428 |     const testValue = '15';
+  429 | 
+  430 |     await expect(planner.orderableInputs.first())
+  431 |       .toBeEditable({ timeout: 30000 })
+  432 |       .catch(() => null);
+  433 | 
+  434 |     const allInputs = planner.orderableInputs;
+  435 |     const count = await allInputs.count();
+  436 | 
+  437 |     let foundWorkingCell = false;
+  438 | 
+  439 |     for (let i = 0; i < Math.min(count, 50); i++) {
+  440 |       const testInput = allInputs.nth(i);
+  441 | 
+  442 |       await testInput.scrollIntoViewIfNeeded().catch(() => null);
+  443 | 
+  444 |       if (!(await testInput.isVisible().catch(() => false))) continue;
+  445 | 
+  446 |       const isReadonlyBeforeClick = await testInput.getAttribute('readonly');
+  447 |       if (isReadonlyBeforeClick !== null) continue;
+  448 | 
+  449 |       const currentValue = (await testInput.inputValue()).trim();
+  450 |       if (currentValue !== '' && currentValue !== '0') {
+  451 |         continue;
+  452 |       }
+  453 | 
+  454 |       await testInput.click();
+  455 | 
+  456 |       await expect(testInput)
+  457 |         .toBeEditable({ timeout: 3000 })
+  458 |         .catch(() => false);
+  459 | 
+  460 |       const isReadonlyAfterClick = await testInput.getAttribute('readonly');
+  461 |       if (isReadonlyAfterClick !== null) continue;
+  462 | 
+  463 |       const valueAfterClick = (await testInput.inputValue()).trim();
+  464 |       if (valueAfterClick !== '' && valueAfterClick !== '0' && valueAfterClick !== currentValue) {
+  465 |         continue;
+  466 |       }
+  467 | 
+  468 |       await testInput.fill('');
+  469 |       await testInput.fill(testValue);
+  470 |       await page.keyboard.press('Tab');
+  471 | 
+  472 |       const orderButtonVisible = await planner.orderButton.isVisible({ timeout: 5000 }).catch(() => false);
+  473 |       if (orderButtonVisible) {
+  474 |         foundWorkingCell = true;
+  475 |         break;
+  476 |       } else {
+  477 |         await testInput.fill('');
+  478 |         await page.keyboard.press('Tab');
+  479 |         await expect(planner.orderButton)
+  480 |           .toBeHidden({ timeout: 5000 })
+  481 |           .catch(() => null);
+  482 |       }
+  483 |     }
+  484 | 
+> 485 |     expect(foundWorkingCell, 'Could not find a valid empty orderable cell that triggers the Order button').toBeTruthy();
+      |                                                                                                            ^ Error: Could not find a valid empty orderable cell that triggers the Order button
+  486 | 
+  487 |     await plannerPage.clickOrderButton(page);
+  488 | 
+  489 |     const refsMandatory = await plannerPage.handleOrderReferencesMandatoryIfNeeded(page);
+  490 |     if (refsMandatory) {
+  491 |       await plannerPage.clickOrderButton(page);
+  492 |     }
+  493 | 
+  494 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  495 |     await expect(planner.orderConfirmationModalCancelButton).toBeVisible({ timeout: 10000 });
+  496 |     await expect(planner.orderConfirmationModalConfirmButton).toBeVisible({ timeout: 10000 });
+  497 |     await expect(planner.orderConfirmationModalCloseIcon).toBeVisible({ timeout: 10000 });
+  498 | 
+  499 |     await planner.orderConfirmationModalCancelButton.click();
+  500 | 
+  501 |     await expect(planner.orderConfirmationModal).toBeHidden({ timeout: 10000 });
+  502 | 
+  503 |     await plannerPage.clickOrderButton(page);
+  504 | 
+  505 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  506 | 
+  507 |     await planner.orderConfirmationModalCloseIcon.click();
+  508 | 
+  509 |     await expect(planner.orderConfirmationModal).toBeHidden({ timeout: 10000 });
+  510 | 
+  511 |     await plannerPage.clickOrderButton(page);
+  512 | 
+  513 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  514 | 
+  515 |     await planner.orderConfirmationModalConfirmButton.click();
+  516 | 
+  517 |     await expect(planner.orderConfirmationModal).toBeHidden({ timeout: 10000 });
+  518 | 
+  519 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  520 | 
+  521 |     await expect(planner.orderButton).toBeHidden({ timeout: 10000 });
+  522 |   });
+  523 | 
+  524 |   test(`TC:12966 - [Order confirmation] Check 'Order confirmation' modal after order editing`, async ({ page }) => {
+  525 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  526 |     userIdsToDelete.push(user.userId);
+  527 |     await cleanupOrdersIfNeeded();
+  528 | 
+  529 |     await page.goto(urls.orderPlanner);
+  530 | 
+  531 |     await plannerPage.switchOrderMode(page, true);
+  532 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  533 | 
+  534 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  535 | 
+  536 |     const discardedNotification = page
+  537 |       .locator('.ant-notification, .ant-message')
+  538 |       .filter({ hasText: /changes were discarded|discarded/i })
+  539 |       .first();
+  540 |     const closeNotificationButton = discardedNotification.locator('button, .ant-notification-close-icon').first();
+  541 | 
+  542 |     if (await discardedNotification.isVisible().catch(() => false)) {
+  543 |       await closeNotificationButton.click().catch(() => {});
+  544 |       await expect(discardedNotification).toBeHidden({ timeout: 5000 });
+  545 |     }
+  546 | 
+  547 |     const initialValue = '10';
+  548 |     const editedValue = '25';
+  549 | 
+  550 |     const allInputs = planner.orderableInputs;
+  551 |     const count = await allInputs.count();
+  552 | 
+  553 |     let foundWorkingCell = false;
+  554 |     let testInput = allInputs.first();
+  555 | 
+  556 |     for (let i = 0; i < Math.min(count, 100); i++) {
+  557 |       const currentInput = allInputs.nth(i);
+  558 |       if (!(await currentInput.isVisible().catch(() => false))) continue;
+  559 | 
+  560 |       const currentValue = (await currentInput.inputValue().catch(() => '')).trim();
+  561 |       if (currentValue !== '' && currentValue !== '0') {
+  562 |         continue;
+  563 |       }
+  564 | 
+  565 |       await currentInput.scrollIntoViewIfNeeded().catch(() => {});
+  566 | 
+  567 |       try {
+  568 |         await currentInput.click({ force: true });
+  569 |         await currentInput.fill('', { timeout: 5000 });
+  570 |         await currentInput.fill(initialValue, { timeout: 5000 });
+  571 |         await page.keyboard.press('Tab');
+  572 | 
+  573 |         await Promise.race([
+  574 |           planner.orderButton.waitFor({ state: 'visible', timeout: 3000 }),
+  575 |           page.waitForTimeout(3000),
+  576 |         ]).catch(() => {});
+  577 | 
+  578 |         const orderButtonVisible = await planner.orderButton.isVisible().catch(() => false);
+  579 |         if (orderButtonVisible) {
+  580 |           // Pin the cell by its test id. Placing the order re-renders the matrix, and an nth() index
+  581 |           // into the page-wide input list then points at whatever cell has moved into that position -
+  582 |           // which is how the final read came back empty.
+  583 |           const cellTestId = await currentInput.getAttribute('data-testid');
+  584 |           expect(cellTestId, 'The orderable cell must carry a data-testid to be re-resolved after saving').toBeTruthy();
+  585 |           testInput = page.locator(`input[data-testid="${cellTestId}"]`);
+```

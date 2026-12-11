@@ -1,0 +1,291 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_4.spec.ts >> Planner - Add Product Modal >> TC:18405 - [Browser's native leave guard] Check leave guard when leaving Planner with unsaved changes
+- Location: playwright/specs/planner_4.spec.ts:1577:7
+
+# Error details
+
+```
+Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-23"]') resolved to 2 elements:
+    1) <input value="" type="text" inputmode="numeric" class="sc-ePDLzJ hXDelN" data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-23"/> aka getByTestId('orderable-cell:Halyosan/single bag of 2 traps:2026-12-23').first()
+    2) <input value="" type="text" inputmode="numeric" class="sc-ePDLzJ hXDelN" data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-23"/> aka getByTestId('orderable-cell:Halyosan/single bag of 2 traps:2026-12-23').nth(1)
+
+Call log:
+  - waiting for locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-23"]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudebwmIYqJ
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudebwmIYqJ!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1511 |   });
+  1512 | 
+  1513 |   test(`TC:17677 - [Product image] Check that product's image is displayed in the 'Add product' modal`, async ({
+  1514 |     page,
+  1515 |   }) => {
+  1516 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1517 |     userIdsToDelete.push(user.userId);
+  1518 | 
+  1519 |     await page.goto(urls.orderPlanner);
+  1520 |     await plannerPage.switchOrderMode(page, true);
+  1521 |     await plannerPage.ensureMatrixHasProducts(page);
+  1522 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1523 | 
+  1524 |     await plannerPage.openAddProductModal(page);
+  1525 |     await expect(planner.addProductModal).toBeVisible({ timeout: 10000 });
+  1526 | 
+  1527 |     const productCheckboxes = planner.addProductModalCheckboxes;
+  1528 |     await expect(productCheckboxes.first()).toBeVisible({ timeout: 10000 });
+  1529 | 
+  1530 |     const checkboxCount = await productCheckboxes.count();
+  1531 |     expect(checkboxCount, 'Expected to find products in the Add Product modal').toBeGreaterThan(0);
+  1532 | 
+  1533 |     let productsWithImages = 0;
+  1534 |     let productsWithFallback = 0;
+  1535 | 
+  1536 |     for (let i = 0; i < Math.min(checkboxCount, 10); i++) {
+  1537 |       const checkbox = productCheckboxes.nth(i);
+  1538 |       const parent = checkbox.locator('xpath=ancestor::*[contains(@class, "ant-checkbox-wrapper")][1]');
+  1539 | 
+  1540 |       const hasImage = await parent
+  1541 |         .locator('img')
+  1542 |         .count()
+  1543 |         .then((count) => count > 0);
+  1544 |       const hasFallback = await parent
+  1545 |         .locator('svg[data-icon="picture"], .anticon-picture')
+  1546 |         .count()
+  1547 |         .then((count) => count > 0);
+  1548 | 
+  1549 |       if (hasImage) {
+  1550 |         const img = parent.locator('img').first();
+  1551 |         await expect(img).toBeVisible({ timeout: 5000 });
+  1552 | 
+  1553 |         const imgSrc = await img.getAttribute('src');
+  1554 |         expect(imgSrc, 'Product image should have a src attribute').toBeTruthy();
+  1555 | 
+  1556 |         const naturalWidth = await img.evaluate((img: HTMLImageElement) => img.naturalWidth).catch(() => 0);
+  1557 | 
+  1558 |         if (naturalWidth > 0) {
+  1559 |           productsWithImages++;
+  1560 |         }
+  1561 |       } else if (hasFallback) {
+  1562 |         const fallback = parent.locator('svg[data-icon="picture"], .anticon-picture').first();
+  1563 |         await expect(fallback).toBeVisible({ timeout: 5000 });
+  1564 |         productsWithFallback++;
+  1565 |       }
+  1566 |     }
+  1567 | 
+  1568 |     expect(
+  1569 |       productsWithImages + productsWithFallback,
+  1570 |       'Expected to find products with images or fallbacks',
+  1571 |     ).toBeGreaterThan(0);
+  1572 | 
+  1573 |     await planner.addProductModalCloseIcon.click();
+  1574 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  1575 |   });
+  1576 | 
+  1577 |   test(`TC:18405 - [Browser's native leave guard] Check leave guard when leaving Planner with unsaved changes`, async ({
+  1578 |     page,
+  1579 |   }) => {
+  1580 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1581 |     userIdsToDelete.push(user.userId);
+  1582 | 
+  1583 |     await page.goto(urls.orderPlanner);
+  1584 |     await plannerPage.switchOrderMode(page, true);
+  1585 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1586 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1587 | 
+  1588 |     const allInputs = planner.orderableInputs;
+  1589 |     await expect(allInputs.first()).toBeVisible({ timeout: 30000 });
+  1590 | 
+  1591 |     let emptyInputTestId = '';
+  1592 |     const inputCount = await allInputs.count();
+  1593 |     for (let i = 0; i < inputCount; i++) {
+  1594 |       const input = allInputs.nth(i);
+  1595 |       const isReadonly = await input.getAttribute('readonly');
+  1596 |       if (isReadonly !== null) continue;
+  1597 | 
+  1598 |       const isEditable = await input.isEditable().catch(() => false);
+  1599 |       if (!isEditable) continue;
+  1600 | 
+  1601 |       const value = await input.inputValue();
+  1602 |       if (!value || value === '' || value === '0') {
+  1603 |         emptyInputTestId = (await input.getAttribute('data-testid')) || '';
+  1604 |         break;
+  1605 |       }
+  1606 |     }
+  1607 | 
+  1608 |     expect(emptyInputTestId, 'Expected to find an empty input field').toBeTruthy();
+  1609 | 
+  1610 |     const emptyInput = page.locator(`[data-testid="${emptyInputTestId}"]`);
+> 1611 |     await emptyInput.scrollIntoViewIfNeeded();
+       |                      ^ Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2026-12-23"]') resolved to 2 elements:
+  1612 |     await expect(emptyInput).toBeEditable({ timeout: 10000 });
+  1613 |     await emptyInput.click();
+  1614 |     await emptyInput.fill('10');
+  1615 |     await page.keyboard.press('Tab');
+  1616 | 
+  1617 |     await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+  1618 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  1619 |     await expect(planner.discardChangesButton).toBeVisible({ timeout: 30000 });
+  1620 | 
+  1621 |     await page.goto(urls.orderPlanner);
+  1622 |     await expect(planner.discardChangesButton).toBeHidden({ timeout: 30000 });
+  1623 |     // Product rows added through the modal are client-side only, so a navigation empties the
+  1624 |     // matrix again; re-seed it before looking for cells.
+  1625 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1626 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1627 | 
+  1628 |     await expectCellNotPersisted(page, emptyInputTestId, 'Changes should not be saved after navigating to new URL');
+  1629 | 
+  1630 |     const emptyInputTestIdAfterNav = await findEmptyOrderableCellTestId(page);
+  1631 |     expect(emptyInputTestIdAfterNav, 'Expected to find empty input after navigation').toBeTruthy();
+  1632 | 
+  1633 |     const emptyInputAfterNav = page.locator(`[data-testid="${emptyInputTestIdAfterNav}"]`);
+  1634 |     await emptyInputAfterNav.scrollIntoViewIfNeeded();
+  1635 |     await expect(emptyInputAfterNav).toBeEditable({ timeout: 10000 });
+  1636 |     await emptyInputAfterNav.click();
+  1637 |     await emptyInputAfterNav.fill('12');
+  1638 |     await page.keyboard.press('Tab');
+  1639 | 
+  1640 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  1641 |     await expect(planner.discardChangesButton).toBeVisible({ timeout: 30000 });
+  1642 | 
+  1643 |     await page.reload();
+  1644 |     await expect(planner.discardChangesButton).toBeHidden({ timeout: 30000 });
+  1645 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1646 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1647 | 
+  1648 |     await expectCellNotPersisted(page, emptyInputTestIdAfterNav, 'Changes should not be saved after page refresh');
+  1649 | 
+  1650 |     let testIdForOrderCreation = '';
+  1651 |     const allInputsForCreation = planner.orderableInputs;
+  1652 |     const inputCountForCreation = await allInputsForCreation.count();
+  1653 |     for (let i = 0; i < inputCountForCreation; i++) {
+  1654 |       const input = allInputsForCreation.nth(i);
+  1655 |       const isReadonly = await input.getAttribute('readonly');
+  1656 |       if (isReadonly !== null) continue;
+  1657 | 
+  1658 |       const isEditable = await input.isEditable().catch(() => false);
+  1659 |       if (!isEditable) continue;
+  1660 | 
+  1661 |       const value = await input.inputValue();
+  1662 |       if (!value || value === '' || value === '0') {
+  1663 |         testIdForOrderCreation = (await input.getAttribute('data-testid')) || '';
+  1664 |         break;
+  1665 |       }
+  1666 |     }
+  1667 | 
+  1668 |     expect(testIdForOrderCreation, 'Expected to find empty input to create an order').toBeTruthy();
+  1669 | 
+  1670 |     const inputForOrderCreation = page.locator(`[data-testid="${testIdForOrderCreation}"]`);
+  1671 |     await inputForOrderCreation.scrollIntoViewIfNeeded();
+  1672 |     await expect(inputForOrderCreation).toBeEditable({ timeout: 10000 });
+  1673 |     await inputForOrderCreation.click();
+  1674 |     await inputForOrderCreation.fill('15');
+  1675 |     await page.keyboard.press('Tab');
+  1676 | 
+  1677 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  1678 |     await plannerPage.clickOrderButton(page);
+  1679 | 
+  1680 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 30000 });
+  1681 |     await planner.orderConfirmationModalConfirmButton.click();
+  1682 | 
+  1683 |     await expect(planner.successModal).toBeVisible({ timeout: 40000 });
+  1684 |     const closeButtonExists = await planner.successModalCloseButton.isVisible({ timeout: 5000 }).catch(() => false);
+  1685 |     if (closeButtonExists) {
+  1686 |       await planner.successModalCloseButton.click();
+  1687 |     } else {
+  1688 |       await planner.successModalCloseIcon.click();
+  1689 |     }
+  1690 |     await expect(planner.successModal).toBeHidden({ timeout: 30000 });
+  1691 | 
+  1692 |     await page.reload();
+  1693 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1694 | 
+  1695 |     let testIdForOrderEditing = '';
+  1696 |     let originalValue = '';
+  1697 |     const allInputsForEdit = planner.orderableInputs;
+  1698 |     const inputCountForEdit = await allInputsForEdit.count();
+  1699 |     for (let i = 0; i < inputCountForEdit; i++) {
+  1700 |       const input = allInputsForEdit.nth(i);
+  1701 |       const isReadonly = await input.getAttribute('readonly');
+  1702 |       if (isReadonly !== null) continue;
+  1703 | 
+  1704 |       const isEditable = await input.isEditable().catch(() => false);
+  1705 |       if (!isEditable) continue;
+  1706 | 
+  1707 |       const value = await input.inputValue();
+  1708 |       if (value && value !== '' && value !== '0') {
+  1709 |         testIdForOrderEditing = (await input.getAttribute('data-testid')) || '';
+  1710 |         originalValue = value;
+  1711 |         break;
+```

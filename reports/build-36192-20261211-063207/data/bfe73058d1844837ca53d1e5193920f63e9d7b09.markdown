@@ -1,0 +1,228 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_orderbox_colors.spec.ts >> Planner - Order Box Colors >> TC:21421 - [Orderbox] Order mode OFF: only days with orders render boxes, consistently across grouping options
+- Location: playwright/specs/planner_orderbox_colors.spec.ts:213:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[data-testid="date-header:25-12"]').first()
+Expected: visible
+Timeout: 15000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 15000ms
+  - waiting for locator('[data-testid="date-header:25-12"]').first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudeLWdICyI
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - heading "Planner" [level=2]
+  - separator
+  - text: Locations 7/7 selected
+  - combobox
+  - text: Grouping
+  - combobox
+  - text: Products
+  - switch
+  - text: Order mode
+  - textbox "Search..."
+  - img
+  - text: "Week selection:"
+  - textbox "week 44 - 2026":
+    - /placeholder: Start week
+  - img "calendar"
+  - text: "-"
+  - textbox "week 2 - 2027":
+    - /placeholder: End week
+  - img "calendar"
+  - img
+  - text: Plkw P. van Geest B.V. - Loc. Gerbera week 2 week 1 week 53 Mon 28-12
+  - img
+  - text: week 52 week 51 week 50 week 49 week 48 week 47 week 46 week 45 week 44
+  - img
+  - text: Halyosan/single bag of 2 traps — — 1 — — — — — — — — — All rights reserved. © Koppert 2026
+  - button "Digital Assistant":
+    - img
+    - text: Digital Assistant
+```
+
+# Test source
+
+```ts
+  121 | 
+  122 |     let token = await getTokenFromLocalStorage(page);
+  123 |     await removeAllOrders(ENTERPRISE_WITH_DATA_ID, token).catch(() => {});
+  124 |     token = await getTokenFromLocalStorage(page);
+  125 | 
+  126 |     let past: { deliveryDate: string } | null = null;
+  127 |     try {
+  128 |       past = await createOrderWithPastDeliveryDate(ENTERPRISE_WITH_DATA_ID, 7, token);
+  129 |     } catch {
+  130 |       past = null;
+  131 |     }
+  132 | 
+  133 |     await openPlanner(page, true);
+  134 |     await plannerPage.selectPastWeekRange(page).catch(() => {});
+  135 |     await page.waitForTimeout(2000);
+  136 | 
+  137 |     if (!past) {
+  138 |       test.skip(true, 'Could not seed a past-dated order on the shared enterprise; past order box not verifiable.');
+  139 |     }
+  140 | 
+  141 |     const pastKey = await plannerPage.getDateKeyForDate(past!.deliveryDate);
+  142 |     const pastHeaderVisible = await planner
+  143 |       .dateHeaderByKey(pastKey)
+  144 |       .isVisible()
+  145 |       .catch(() => false);
+  146 |     if (!pastHeaderVisible) {
+  147 |       test.skip(true, `Past delivery day ${pastKey} is outside the reachable planner week range on stage.`);
+  148 |     }
+  149 | 
+  150 |     const color = await assertOrderBoxForDate(page, pastKey);
+  151 |     expect(color, 'Past order box is expected to render as grey (placed/read-only)').toBe(COLOR_GREY);
+  152 |   });
+  153 | 
+  154 |   test('TC:21411 - [Orderbox] Order mode ON: delivery days without orders show no order box', async ({ page }) => {
+  155 |     await setupUser(page);
+  156 |     const order = await seedFutureOrder(page);
+  157 |     await openPlanner(page, true);
+  158 | 
+  159 |     const orderKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  160 |     await expect(planner.dateHeaderByKey(orderKey)).toBeVisible({ timeout: 15000 });
+  161 | 
+  162 |     const allHeaders = await planner.dateHeaders.count();
+  163 |     const headersWithCube = await planner.dateHeadersWithOrderIndicator.count();
+  164 |     expect(allHeaders, 'Expected date headers to be rendered').toBeGreaterThan(0);
+  165 |     expect(headersWithCube, 'Only days with orders should render an order-box cube').toBeLessThan(allHeaders);
+  166 |   });
+  167 | 
+  168 |   test('TC:21415 - [Orderbox] Order mode OFF: order boxes show a recognized state colour and open order details', async ({
+  169 |     page,
+  170 |   }) => {
+  171 |     await setupUser(page);
+  172 |     const order = await seedFutureOrder(page);
+  173 |     await openPlanner(page, false);
+  174 | 
+  175 |     const dateKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  176 |     await assertOrderBoxForDate(page, dateKey);
+  177 |   });
+  178 | 
+  179 |   test('TC:21417 - [Orderbox] Order mode OFF: order box colour coding stays consistent across grouping options', async ({
+  180 |     page,
+  181 |   }) => {
+  182 |     await setupUser(page);
+  183 |     const order = await seedFutureOrder(page);
+  184 |     await openPlanner(page, false);
+  185 | 
+  186 |     const dateKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  187 | 
+  188 |     for (const grouping of GROUPING_OPTIONS) {
+  189 |       const changed = await plannerPage
+  190 |         .selectGrouping(page, grouping)
+  191 |         .then(() => true)
+  192 |         .catch(() => false);
+  193 |       if (!changed) {
+  194 |         continue;
+  195 |       }
+  196 |       await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  197 | 
+  198 |       const headerVisible = await planner
+  199 |         .dateHeaderByKey(dateKey)
+  200 |         .isVisible()
+  201 |         .catch(() => false);
+  202 |       if (!headerVisible) {
+  203 |         continue;
+  204 |       }
+  205 |       const color = await plannerPage.getOrderBoxStateColor(page, dateKey);
+  206 |       expect(
+  207 |         RECOGNIZED_COLORS,
+  208 |         `Order box colour should stay recognized in "${grouping}" grouping, got ${color}`,
+  209 |       ).toContain(color);
+  210 |     }
+  211 |   });
+  212 | 
+  213 |   test('TC:21421 - [Orderbox] Order mode OFF: only days with orders render boxes, consistently across grouping options', async ({
+  214 |     page,
+  215 |   }) => {
+  216 |     await setupUser(page);
+  217 |     const order = await seedFutureOrder(page);
+  218 |     await openPlanner(page, false);
+  219 | 
+  220 |     const dateKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+> 221 |     await expect(planner.dateHeaderByKey(dateKey)).toBeVisible({ timeout: 15000 });
+      |                                                    ^ Error: expect(locator).toBeVisible() failed
+  222 | 
+  223 |     // In read view (order mode OFF) only delivery days that carry orders are rendered (empty weeks collapse to a
+  224 |     // dash), so every rendered order-box cube must correspond to a day with an order. Verify this holds and stays
+  225 |     // consistent as the grouping changes.
+  226 |     for (const grouping of GROUPING_OPTIONS) {
+  227 |       const changed = await plannerPage
+  228 |         .selectGrouping(page, grouping)
+  229 |         .then(() => true)
+  230 |         .catch(() => false);
+  231 |       if (!changed) {
+  232 |         continue;
+  233 |       }
+  234 |       await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  235 | 
+  236 |       const orderDayVisible = await planner
+  237 |         .dateHeaderByKey(dateKey)
+  238 |         .isVisible()
+  239 |         .catch(() => false);
+  240 |       if (!orderDayVisible) {
+  241 |         continue;
+  242 |       }
+  243 | 
+  244 |       const allHeaders = await planner.dateHeaders.count();
+  245 |       const headersWithCube = await planner.dateHeadersWithOrderIndicator.count();
+  246 |       expect(allHeaders, `Expected date headers in "${grouping}" grouping`).toBeGreaterThan(0);
+  247 |       // Every rendered date header in read view corresponds to an order day, so all of them carry a cube.
+  248 |       expect(
+  249 |         headersWithCube,
+  250 |         `Rendered days in read view should all carry an order-box cube in "${grouping}" grouping`,
+  251 |       ).toBe(allHeaders);
+  252 |     }
+  253 |   });
+  254 | });
+  255 | 
+```

@@ -1,0 +1,261 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: organization_locations.spec.ts >> Organization > Locations - List, details & navigation >> TC:19653 - [Locations] Verify location details and navigation to the locations list
+- Location: playwright/specs/organization_locations.spec.ts:124:7
+
+# Error details
+
+```
+Error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 20
+Received:   20
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: AGROSANA SERVICIOS AGRICOLAS, S.L.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudejWoCurZ
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudejWoCurZ!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e56]: Overview
+          - generic [ref=e58]: Spot trends and access your advisor's insights
+          - img [ref=e60]
+        - generic [ref=e62] [cursor=pointer]:
+          - img [ref=e64]
+          - generic [ref=e67]: Order
+          - generic [ref=e69]: View, place and manage orders
+          - img [ref=e71]
+        - generic [ref=e73] [cursor=pointer]:
+          - img [ref=e75]
+          - generic [ref=e79]: Knowledge
+          - generic [ref=e81]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Scout
+          - generic [ref=e91]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e93]
+        - generic [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Organization
+          - generic [ref=e101]: Manage team members and their access to locations
+          - img [ref=e103]
+        - generic [ref=e105] [cursor=pointer]:
+          - img [ref=e107]
+          - generic [ref=e112]: Admin
+          - generic [ref=e114]: Manage user access, settings and Koppert One configurations
+          - img [ref=e116]
+  - button "Feedback" [ref=e118] [cursor=pointer]:
+    - generic [ref=e120]: Feedback
+```
+
+# Test source
+
+```ts
+  58  |     locations = locationsSelectors(page);
+  59  |     general = generalSelectors(page);
+  60  |   });
+  61  | 
+  62  |   test.afterEach(async ({ page }) => {
+  63  |     await login({ page, acceptCookies: false });
+  64  |     for (const userId of userIdsToDelete) {
+  65  |       await deleteUser(userId).catch(() => {});
+  66  |     }
+  67  |     userIdsToDelete.length = 0;
+  68  |   });
+  69  | 
+  70  |   test('TC:19654 - [Locations] Verify location list view when no locations are available', async ({ page }) => {
+  71  |     const user = await locationsPage.setupUserAndOpen(page, noLocationsId);
+  72  |     userIdsToDelete.push(user.userId);
+  73  | 
+  74  |     await expect(locations.pageHeading).toBeVisible();
+  75  |     await expect(locations.createLocationButton).toBeVisible();
+  76  |     await expect(locations.searchInput).toBeVisible();
+  77  |     await expect(locations.emptyListMessage).toBeVisible({ timeout: 15000 });
+  78  |     await expect(locations.viewButtons).toHaveCount(0);
+  79  |   });
+  80  | 
+  81  |   test('TC:19650 - [Locations] Verify the locations list view', async ({ page }) => {
+  82  |     const enterpriseId = ENTERPRISE_10_PLUS_LOCATIONS_ID;
+  83  |     const user = await locationsPage.setupUserAndOpen(page, enterpriseId);
+  84  |     userIdsToDelete.push(user.userId);
+  85  | 
+  86  |     await expect(locations.pageHeading).toBeVisible();
+  87  |     await expect(locations.createLocationButton).toBeVisible();
+  88  |     await expect(locations.searchInput).toBeVisible();
+  89  | 
+  90  |     const token = await getTokenFromLocalStorage(page);
+  91  |     const apiResponse = await getLocationsAsApp(enterpriseId, token, { page: 1 });
+  92  |     const expectedNames = apiResponse.items.map(locationDisplayName);
+  93  |     expect(expectedNames.length).toBeGreaterThanOrEqual(5);
+  94  | 
+  95  |     // Each location renders as its own row, in the API's (alphabetical) order.
+  96  |     const uiNames = await locationsPage.getListedNames(page);
+  97  |     expect(uiNames).toEqual(expectedNames.slice(0, uiNames.length));
+  98  | 
+  99  |     // Only business/delivery purposes are fetched, so nothing else can appear in the list.
+  100 |     apiResponse.items.forEach((location) => {
+  101 |       expect(['business', 'delivery']).toContain((location.purpose ?? '').toLowerCase());
+  102 |     });
+  103 |   });
+  104 | 
+  105 |   test('TC:19830 - [Locations] Verify building complement on the location list and details', async ({ page }) => {
+  106 |     const enterpriseId = ENTERPRISE_10_PLUS_LOCATIONS_ID;
+  107 |     const user = await locationsPage.setupUserAndOpen(page, enterpriseId);
+  108 |     userIdsToDelete.push(user.userId);
+  109 | 
+  110 |     const token = await getTokenFromLocalStorage(page);
+  111 |     const apiResponse = await getLocationsAsApp(enterpriseId, token, { page: 1 });
+  112 |     const withComplement = apiResponse.items.find((l) => !!l.buildingComplement);
+  113 |     expect(withComplement, 'enterprise must have a location with a building complement').toBeTruthy();
+  114 | 
+  115 |     const displayName = locationDisplayName(withComplement!);
+  116 |     // List shows "<name> - <building complement>".
+  117 |     await expect(locations.locationRowByName(displayName)).toBeVisible();
+  118 | 
+  119 |     await locationsPage.openDetails(page, displayName);
+  120 |     await expect(locations.detailsHeader).toContainText(withComplement!.buildingComplement!);
+  121 |     await expect(locations.detailFieldValue('Building complement')).toHaveText(withComplement!.buildingComplement!);
+  122 |   });
+  123 | 
+  124 |   test('TC:19653 - [Locations] Verify location details and navigation to the locations list', async ({ page }) => {
+  125 |     test.setTimeout(180000);
+  126 |     const user = await locationsPage.setupUserAndOpen(page, hundredPlusId);
+  127 |     userIdsToDelete.push(user.userId);
+  128 | 
+  129 |     const token = await getTokenFromLocalStorage(page);
+  130 |     const total = await getLocationsTotal(hundredPlusId, token);
+  131 |     expect(total, 'enterprise must have 100+ locations').toBeGreaterThan(100);
+  132 | 
+  133 |     const firstPage = await getLocationsAsApp(hundredPlusId, token, { page: 1 });
+  134 | 
+  135 |     // Open a location and verify the details layout + back navigation.
+  136 |     const first = firstPage.items[0];
+  137 |     await locationsPage.openDetails(page, locationDisplayName(first));
+  138 |     for (const label of ['Street', 'House number', 'Zipcode', 'City', 'Building complement', 'State', 'Country']) {
+  139 |       await expect(locations.detailFieldValue(label)).toBeVisible();
+  140 |     }
+  141 |     await expect(locations.detailsHeader).toContainText(first.name);
+  142 |     await locationsPage.goBack(page);
+  143 |     await expect(locations.viewButtons.first()).toBeVisible();
+  144 | 
+  145 |     // A location with an empty field shows a dash for that value.
+  146 |     const withEmpty = firstPage.items.find((l) => !l.houseNumber || !l.state || !l.zip);
+  147 |     if (withEmpty) {
+  148 |       await locationsPage.openDetails(page, locationDisplayName(withEmpty));
+  149 |       const emptyLabel = !withEmpty.houseNumber ? 'House number' : !withEmpty.state ? 'State' : 'Zipcode';
+  150 |       await expect(locations.detailFieldValue(emptyLabel)).toHaveText('-');
+  151 |       await page.goBack();
+  152 |       await expect(locations.viewButtons.first()).toBeVisible({ timeout: 15000 });
+  153 |     }
+  154 | 
+  155 |     // Infinite scroll keeps loading further pages.
+  156 |     const before = await locations.viewButtons.count();
+  157 |     await locationsPage.scrollToEnd(page, 3);
+> 158 |     expect(await locations.viewButtons.count()).toBeGreaterThan(before);
+      |                                                 ^ Error: expect(received).toBeGreaterThan(expected)
+  159 |   });
+  160 | 
+  161 |   test('TC:19656 - [Locations] Verify the locations list total number and scrolling', async ({ page }) => {
+  162 |     test.setTimeout(240000);
+  163 |     const user = await locationsPage.setupUserAndOpen(page, hundredPlusId);
+  164 |     userIdsToDelete.push(user.userId);
+  165 | 
+  166 |     const token = await getTokenFromLocalStorage(page);
+  167 |     const firstPage = await getLocationsAsApp(hundredPlusId, token, { page: 1 });
+  168 |     const { totalItems, totalPages, itemsPerPage } = firstPage.meta;
+  169 | 
+  170 |     expect(totalItems).toBeGreaterThan(100);
+  171 |     expect(itemsPerPage).toBe(ITEMS_PER_PAGE);
+  172 |     expect(totalPages).toBe(Math.ceil(totalItems / itemsPerPage));
+  173 | 
+  174 |     // The final page carries the remainder.
+  175 |     const lastPage = await getLocationsAsApp(hundredPlusId, token, { page: totalPages });
+  176 |     const expectedLastCount = totalItems - itemsPerPage * (totalPages - 1);
+  177 |     expect(lastPage.meta.itemCount).toBe(expectedLastCount);
+  178 | 
+  179 |     // Infinite scroll issues sequential page requests as the user scrolls.
+  180 |     const requestedPages = new Set<number>();
+  181 |     page.on('request', (request) => {
+  182 |       const match = request.url().match(/\/api\/v1\/locations\?[^\s]*\bpage=(\d+)/);
+  183 |       if (match) requestedPages.add(Number(match[1]));
+  184 |     });
+  185 | 
+  186 |     await locationsPage.scrollToEnd(page, 6);
+  187 |     expect([...requestedPages].some((p) => p >= 2)).toBeTruthy();
+  188 |     // DB-count cross-check (select count(id) from locations) is intentionally out of scope (DB-only).
+  189 |   });
+  190 | 
+  191 |   test('TC:19655 - [Locations] Verify enterprise selector on Locations page', async ({ page }) => {
+  192 |     // Link the user to a spread of enterprises we can reliably source (100+, none, and a small one).
+  193 |     // The full precondition matrix (blocked with/without orders, no ERP key) cannot be guaranteed on
+  194 |     // stage, so those states are not asserted here.
+  195 |     const linkedIds = [hundredPlusId, noLocationsId, ENTERPRISE_10_PLUS_LOCATIONS_ID].filter(
+  196 |       (id, index, arr) => arr.indexOf(id) === index,
+  197 |     );
+  198 |     const user = await locationsPage.setupUserWithEnterprisesAndOpen(page, linkedIds, hundredPlusId);
+  199 |     userIdsToDelete.push(user.userId);
+  200 |     console.log(
+  201 |       '[TC:19655] Not covered (stage data cannot guarantee these states): blocked-with-orders, blocked-no-orders, no-ERP-key.',
+  202 |     );
+  203 | 
+  204 |     // Selector lists every linked enterprise.
+  205 |     await expect(general.enterpriseSelector).toBeVisible({ timeout: 15000 });
+  206 |     await general.enterpriseSelector.click();
+  207 |     await expect(general.enterpriseDropdown).toBeVisible();
+  208 |     for (const id of linkedIds) {
+  209 |       await expect(general.enterpriseOption(enterpriseNames.get(id)!).first()).toBeVisible();
+  210 |     }
+  211 | 
+  212 |     // Selecting the no-locations enterprise updates the list to its empty state.
+  213 |     await general.enterpriseOption(enterpriseNames.get(noLocationsId)!).first().click();
+  214 |     await expect(locations.emptyListMessage).toBeVisible({ timeout: 15000 });
+  215 | 
+  216 |     // The selector is not available on the Team page.
+  217 |     await page.goto(urls.team);
+  218 |     await expect(general.enterpriseSelector).toBeHidden({ timeout: 15000 });
+  219 |   });
+  220 | });
+  221 | 
+```

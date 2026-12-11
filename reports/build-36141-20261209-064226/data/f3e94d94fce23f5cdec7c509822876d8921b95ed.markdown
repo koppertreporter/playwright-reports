@@ -1,0 +1,318 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: visitReports.spec.ts >> Visit Reports >> TC:16451 - US format for visit reports
+- Location: playwright/specs/visitReports.spec.ts:2819:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ has: locator('button:has-text("View")') }).filter({ hasText: 'US Format Test - EvtIsBrK' }).first().locator('button:has-text("View")')
+Expected: visible
+Timeout: 40000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 40000ms
+  - waiting for locator('[class="ant-spin-container"] > :nth-child(4) > div').filter({ has: locator('button:has-text("View")') }).filter({ hasText: 'US Format Test - EvtIsBrK' }).first().locator('button:has-text("View")')
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Overview":
+    - link "Overview":
+      - /url: /apps/overview
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+  - menuitem "Admin":
+    - link "Admin":
+      - /url: /apps/admin
+- text: AGROCENTRO ABONOS VELEZ S.L.
+- img "user"
+- text: Playwright DudelSKSXmo
+- complementary:
+  - menu:
+    - menuitem "swap Side Effects":
+      - img "swap"
+      - link "Side Effects":
+        - /url: /apps/protect/side-effects
+    - menuitem "Visit reports":
+      - img
+      - link "Visit reports":
+        - /url: /apps/protect/visit-reports
+    - menuitem "search Solution finder":
+      - img "search"
+      - link "Solution finder":
+        - /url: /apps/protect/solution-finder
+  - menu:
+    - menuitem "Info center":
+      - img
+      - link "Info center":
+        - /url: https://koppertone.productfruits.help/en
+        - text: Info center
+        - img
+  - img "left"
+- main:
+  - text: Visit report
+  - separator
+  - text: Date and location
+  - textbox "09-12-2026":
+    - /placeholder: Select date
+  - img "calendar"
+  - combobox
+  - text: AGROCENTRO ABONOS VELEZ EL MORCHE
+  - separator
+  - text: Title
+  - textbox "Title": US Format Test - EvtIsBrK
+  - text: E-mail notifications
+  - combobox
+  - text: Nobody
+  - button "Load last visit report" [disabled]
+  - text: General notes
+  - textbox "Start typing..."
+  - button "Attachments":
+    - img
+    - text: Attachments
+  - separator
+  - tablist:
+    - tab "+ Cultivar"
+  - strong: Observations
+  - button "+ Scoutable"
+  - separator
+  - button "Cancel"
+  - button "Save as draft"
+  - button "Create visit report"
+  - text: All rights reserved. © Koppert 2026
+- dialog:
+  - text: Are you sure? You have unsaved data, continuing will discard any unsaved data.
+  - separator
+  - button "Discard"
+  - button "Cancel"
+```
+
+# Test source
+
+```ts
+  2678 |     await loginPage.goToURL(urls.visitReports, false);
+  2679 |     await page.waitForLoadState('domcontentloaded');
+  2680 | 
+  2681 |     const enterpriseSelector = general.enterpriseSelector;
+  2682 |     const isEnterpriseSelectorVisible = await enterpriseSelector.isVisible();
+  2683 |     if (isEnterpriseSelectorVisible) {
+  2684 |       const enterpriseName = await enterpriseSelector.textContent();
+  2685 |       expect(enterpriseName, 'Expected US enterprise to be selected').toBeTruthy();
+  2686 |     }
+  2687 | 
+  2688 |     await expect(visitReports.addVisitReportButton).toBeVisible();
+  2689 |     await visitReports.addVisitReportButton.click();
+  2690 |     await expect(visitReports.formContainer).toBeVisible();
+  2691 | 
+  2692 |     await expect(visitReports.dateField).toBeVisible();
+  2693 |     await visitReports.dateField.click();
+  2694 | 
+  2695 |     await expect(visitReports.datePickerDropdown).toBeVisible();
+  2696 | 
+  2697 |     const datePickerHeader = visitReports.datePickerDropdown.locator('.ant-picker-header-view');
+  2698 |     await expect(datePickerHeader).toBeVisible();
+  2699 |     const headerText = await datePickerHeader.textContent();
+  2700 |     expect(headerText, 'Expected date picker header to be visible').toBeTruthy();
+  2701 | 
+  2702 |     const todayCell = visitReports.datePickerDropdown.locator('.ant-picker-cell-today');
+  2703 |     await expect(todayCell).toBeVisible();
+  2704 |     await todayCell.click();
+  2705 | 
+  2706 |     await expect(visitReports.datePickerDropdown).toBeHidden();
+  2707 | 
+  2708 |     const selectedDateValue = await visitReports.dateField.inputValue();
+  2709 |     expect(selectedDateValue, 'Expected date to be selected').toBeTruthy();
+  2710 | 
+  2711 |     const usDateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
+  2712 |     const euDateRegex = /^\d{2}-\d{2}-\d{4}$/;
+  2713 | 
+  2714 |     const isUsFormat = usDateRegex.test(selectedDateValue);
+  2715 |     const isEuFormat = euDateRegex.test(selectedDateValue);
+  2716 | 
+  2717 |     expect(
+  2718 |       isUsFormat || isEuFormat,
+  2719 |       `Expected date to be in either US (MM/DD/YYYY) or EU (DD-MM-YYYY) format, but got: ${selectedDateValue}`,
+  2720 |     ).toBeTruthy();
+  2721 | 
+  2722 |     let month: number;
+  2723 |     let day: number;
+  2724 | 
+  2725 |     if (isUsFormat) {
+  2726 |       const dateParts = selectedDateValue.split('/');
+  2727 |       month = parseInt(dateParts[0], 10);
+  2728 |       day = parseInt(dateParts[1], 10);
+  2729 |     } else {
+  2730 |       const dateParts = selectedDateValue.split('-');
+  2731 |       day = parseInt(dateParts[0], 10);
+  2732 |       month = parseInt(dateParts[1], 10);
+  2733 |     }
+  2734 | 
+  2735 |     expect(month, 'Expected month to be between 1 and 12').toBeGreaterThanOrEqual(1);
+  2736 |     expect(month, 'Expected month to be between 1 and 12').toBeLessThanOrEqual(12);
+  2737 |     expect(day, 'Expected day to be between 1 and 31').toBeGreaterThanOrEqual(1);
+  2738 |     expect(day, 'Expected day to be between 1 and 31').toBeLessThanOrEqual(31);
+  2739 | 
+  2740 |     await visitReports.locationDropdown.click();
+  2741 |     await expect(visitReports.locationOptions.first()).toBeVisible();
+  2742 |     await visitReports.locationOptions.first().click();
+  2743 | 
+  2744 |     const scoutablesResponsePromise = page
+  2745 |       .waitForResponse((response) => response.url().includes('/scoutables') || response.url().includes('/items'), {
+  2746 |         timeout: 10000,
+  2747 |       })
+  2748 |       .catch(() => null);
+  2749 |     await scoutablesResponsePromise;
+  2750 | 
+  2751 |     const visitReportTitle = `US Format Test - ${generateRandomString(8)}`;
+  2752 |     await expect(visitReports.titleField).toBeVisible();
+  2753 |     await visitReports.titleField.fill(visitReportTitle);
+  2754 | 
+  2755 |     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  2756 | 
+  2757 |     const responsePromise = page.waitForResponse(
+  2758 |       (response) =>
+  2759 |         response.url().includes(urls.api.visitReports) &&
+  2760 |         response.request().method() === 'POST' &&
+  2761 |         response.status() === 201,
+  2762 |     );
+  2763 | 
+  2764 |     await expect(visitReports.saveButton).toBeVisible();
+  2765 |     await visitReports.saveButton.click();
+  2766 | 
+  2767 |     const response = await responsePromise;
+  2768 |     expect(response.ok()).toBeTruthy();
+  2769 |     const responseBody = await response.json();
+  2770 | 
+  2771 |     expect(responseBody).toBeTruthy();
+  2772 |     expect(responseBody.id).toBeTruthy();
+  2773 | 
+  2774 |     await expect(general.toastNotificationWithText(`${visitReportTitle} has been saved`)).toBeVisible();
+  2775 | 
+  2776 |     await page.waitForLoadState('domcontentloaded');
+  2777 |     const viewButton = visitReports.viewButton(visitReportTitle);
+> 2778 |     await expect(viewButton).toBeVisible();
+       |                              ^ Error: expect(locator).toBeVisible() failed
+  2779 |     await viewButton.click();
+  2780 |     await page.waitForLoadState('domcontentloaded');
+  2781 | 
+  2782 |     const dateLabel = page.locator('text=/Date:/i').locator('..').locator('text=/\\d{1,2}\\s+\\w+\\s+\\d{4}/').first();
+  2783 |     await expect(dateLabel).toBeVisible({ timeout: 10000 });
+  2784 |     const viewModeDate = await dateLabel.textContent();
+  2785 |     expect(viewModeDate, 'Expected date to be displayed in view mode').toBeTruthy();
+  2786 | 
+  2787 |     await expect(visitReports.editButton).toBeVisible();
+  2788 |     await visitReports.editButton.click();
+  2789 | 
+  2790 |     await expect(visitReports.dateField).toBeVisible();
+  2791 |     const editModeDateValue = await visitReports.dateField.inputValue();
+  2792 | 
+  2793 |     const editIsUsFormat = usDateRegex.test(editModeDateValue);
+  2794 |     const editIsEuFormat = euDateRegex.test(editModeDateValue);
+  2795 |     expect(
+  2796 |       editIsUsFormat || editIsEuFormat,
+  2797 |       `Expected date in edit mode to be in valid format, but got: ${editModeDateValue}`,
+  2798 |     ).toBeTruthy();
+  2799 | 
+  2800 |     let editMonth: number;
+  2801 |     let editDay: number;
+  2802 | 
+  2803 |     if (editIsUsFormat) {
+  2804 |       const editDateParts = editModeDateValue.split('/');
+  2805 |       editMonth = parseInt(editDateParts[0], 10);
+  2806 |       editDay = parseInt(editDateParts[1], 10);
+  2807 |     } else {
+  2808 |       const editDateParts = editModeDateValue.split('-');
+  2809 |       editDay = parseInt(editDateParts[0], 10);
+  2810 |       editMonth = parseInt(editDateParts[1], 10);
+  2811 |     }
+  2812 | 
+  2813 |     expect(editMonth, 'Expected month in edit mode to be between 1 and 12').toBeGreaterThanOrEqual(1);
+  2814 |     expect(editMonth, 'Expected month in edit mode to be between 1 and 12').toBeLessThanOrEqual(12);
+  2815 |     expect(editDay, 'Expected day in edit mode to be between 1 and 31').toBeGreaterThanOrEqual(1);
+  2816 |     expect(editDay, 'Expected day in edit mode to be between 1 and 31').toBeLessThanOrEqual(31);
+  2817 |   };
+  2818 | 
+  2819 |   test('TC:16451 - US format for visit reports', scenarioTC16451);
+  2820 |   test('TC:15776 - US format for visit reports', scenarioTC16451);
+  2821 | 
+  2822 |   test('TC:16778 - [Cultivar tabs] View visit report with cultivar tabs and switch between', async ({
+  2823 |     loginPage,
+  2824 |     page,
+  2825 |   }) => {
+  2826 |     const user = await createUser({ page, roles: ['Admin'] });
+  2827 |     userIdsToDelete.push(user.userId);
+  2828 | 
+  2829 |     const enterpriseId = '443c71b5-9c17-4e1e-8f86-0f7434ae9a3f';
+  2830 |     await addUserToEnterprise(enterpriseId, user.userId);
+  2831 |     await restoreSession(page, user.refreshToken);
+  2832 |     await setEnterpriseSelectorInLocalStorage(page, enterpriseId);
+  2833 | 
+  2834 |     await loginPage.goToURL(urls.visitReports, false);
+  2835 |     await page.waitForLoadState('domcontentloaded');
+  2836 |     expect(page.url()).toContain('visit-reports');
+  2837 | 
+  2838 |     await expect(visitReports.addVisitReportButton).toBeVisible();
+  2839 |     await visitReports.addVisitReportButton.click();
+  2840 |     await expect(visitReports.formContainer).toBeVisible();
+  2841 | 
+  2842 |     await selectYesterdayDate(page);
+  2843 | 
+  2844 |     await visitReports.locationDropdown.click();
+  2845 |     await expect(visitReports.locationOptions.first()).toBeVisible();
+  2846 |     await visitReports.locationOptions.first().click();
+  2847 | 
+  2848 |     const visitReportTitle = `Test Visit Report - ${generateRandomString(8)}`;
+  2849 |     await expect(visitReports.titleField).toBeVisible();
+  2850 |     await visitReports.titleField.fill(visitReportTitle);
+  2851 | 
+  2852 |     await expect(visitReports.addCultivarButton).toBeVisible();
+  2853 |     await visitReports.addCultivarButton.click();
+  2854 | 
+  2855 |     const tabName1 = `Cultivar Tab 1 ${generateRandomString(10)}`;
+  2856 |     await expect(visitReports.cultivarTabNameInput).toBeVisible();
+  2857 |     await visitReports.cultivarTabNameInput.fill(tabName1);
+  2858 |     await expect(visitReports.cultivarTabNameSaveButton).toBeVisible();
+  2859 |     await visitReports.cultivarTabNameSaveButton.click();
+  2860 | 
+  2861 |     await expect(visitReports.cultivarTab(tabName1)).toBeVisible();
+  2862 | 
+  2863 |     await visitReports.addScoutableButton.click();
+  2864 |     await expect(visitReports.scoutableDropdown).toBeVisible();
+  2865 |     await visitReports.scoutableDropdown.click();
+  2866 |     await expect(visitReports.scoutableOptions.first()).toBeVisible();
+  2867 |     await visitReports.scoutableOptions.first().click();
+  2868 | 
+  2869 |     const scoutableNoteField = visitReports.scoutableNoteField;
+  2870 |     await expect(scoutableNoteField).toBeVisible();
+  2871 |     await scoutableNoteField.fill('Test scoutable note for tab 1');
+  2872 | 
+  2873 |     await visitReports.addCultivarButton.click();
+  2874 |     const tabName2 = `Cultivar Tab 2 ${generateRandomString(10)}`;
+  2875 |     await expect(visitReports.cultivarTabNameInput).toBeVisible();
+  2876 |     await visitReports.cultivarTabNameInput.fill(tabName2);
+  2877 |     await expect(visitReports.cultivarTabNameSaveButton).toBeVisible();
+  2878 |     await visitReports.cultivarTabNameSaveButton.click();
+```

@@ -1,0 +1,296 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:13536 - [Order Deadline Module] - Check order deadline modal appears when the user submits order for the day with passed deadline
+- Location: playwright/specs/planner_2.spec.ts:898:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[data-testid="deadline-timer"]')
+Expected: visible
+Error: strict mode violation: locator('[data-testid="deadline-timer"]') resolved to 2 elements:
+    1) <div class="sc-lbJcrp iwusa" data-testid="deadline-timer">0:01:05</div> aka getByTestId('deadline-timer').first()
+    2) <div class="sc-lbJcrp iwusa" data-testid="deadline-timer">0:01:05</div> aka getByTestId('deadline-timer').nth(1)
+
+Call log:
+  - Expect "toBeVisible" with timeout 10000ms
+  - waiting for locator('[data-testid="deadline-timer"]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeQOqdLQi
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeQOqdLQi!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  816  |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  817  |     userIdsToDelete.push(user.userId);
+  818  | 
+  819  |     const now = new Date();
+  820  |     // Seed the matrix first (adding products takes ~30-40s), THEN set the artificial
+  821  |     // deadline relative to a fresh "now" so the countdown window isn't consumed by setup.
+  822  |     await page.goto(urls.orderPlanner);
+  823  |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  824  | 
+  825  |     // 90 seconds from now, in the zone the deadline itself is in - the enterprise's warehouse timezone,
+  826  |     // which on stage is not necessarily Amsterdam (see deadlineSimulationQuery).
+  827  |     const deadlineOffset = await getLocationDeadlineOffset(ENTERPRISE_WITH_DATA_ID);
+  828  |     await page.goto(`${urls.orderPlanner}${deadlineSimulationQuery(90, { utcOffset: deadlineOffset })}`);
+  829  | 
+  830  |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  831  | 
+  832  |     await page.waitForTimeout(3000);
+  833  | 
+  834  |     // The deadline is simulated for TODAY, and the "Order deadline expired" modal only fires for a day
+  835  |     // that carries unsaved changes (it exists to tell the user those values were dropped). Stage the
+  836  |     // unsaved quantity when today is an advertised delivery day; when it is not - a weekend, or a
+  837  |     // location that simply does not deliver today - the expiry is only observable on the timer, which
+  838  |     // is what this TC is really about. See TC:13536 for the modal itself.
+  839  |     const todayDateKey = moment.tz(APP_TIMEZONE).format('YYYY-MM-DD');
+  840  |     const todaysCell = page.locator(`input[data-testid$="${todayDateKey}"]:not([readonly])`).first();
+  841  | 
+  842  |     if (await todaysCell.isVisible().catch(() => false)) {
+  843  |       await todaysCell.scrollIntoViewIfNeeded();
+  844  |       await todaysCell.click();
+  845  |       await todaysCell.fill('15');
+  846  |       await page.keyboard.press('Tab');
+  847  |       console.log(`Staged an unsaved quantity on today (${todayDateKey}) to arm the deadline-expired modal`);
+  848  |     } else {
+  849  |       console.log(`Today (${todayDateKey}) is not an orderable delivery day - asserting on the timer only`);
+  850  |     }
+  851  | 
+  852  |     const timerLocator = planner.deadlineTimer;
+  853  |     await expect(timerLocator).toBeVisible({ timeout: 10000 });
+  854  | 
+  855  |     const initialTimerText = await timerLocator.textContent();
+  856  |     console.log(`Initial timer value: ${initialTimerText}`);
+  857  |     expect(initialTimerText).toMatch(/\d+:\d+:\d+/);
+  858  | 
+  859  |     // Clicking the timer may surface a "delivery time closing soon" popup. It is only shown
+  860  |     // within a short threshold before the deadline, so treat it as best-effort here - the core
+  861  |     // assertion of this test is that the timer expires and the system refreshes delivery data.
+  862  |     await timerLocator.click();
+  863  |     const popupShown = await planner.deadlinePopup.isVisible({ timeout: 5000 }).catch(() => false);
+  864  |     if (popupShown) {
+  865  |       const timeLeftText = await planner.deadlinePopupTimeLeft.textContent();
+  866  |       expect(timeLeftText).toMatch(/\d+h.*\d+m/i);
+  867  |       await plannerPage.closeDeadlinePopupByX(page);
+  868  |     }
+  869  | 
+  870  |     await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+  871  | 
+  872  |     console.log('Waiting for the artificial deadline to reach zero...');
+  873  | 
+  874  |     // The timer is driven by the URL deadline params (?day&hour&minutes). Once it reaches zero the
+  875  |     // system moves on to the next delivery day and the countdown for the passed deadline stops - that
+  876  |     // is what proves the deadline was respected and expired.
+  877  |     await expect
+  878  |       .poll(() => planner.deadlineTimerCountingDown.count(), {
+  879  |         message: 'The deadline timer must stop counting down once the simulated deadline is reached',
+  880  |         timeout: 150000,
+  881  |         intervals: [5000],
+  882  |       })
+  883  |       .toBe(0);
+  884  | 
+  885  |     console.log('Timer stopped counting - the deadline has expired');
+  886  | 
+  887  |     // Only a day that had unsaved quantities gets the "Order deadline expired" modal telling the user
+  888  |     // they were dropped, so it is asserted when it fires rather than waited for.
+  889  |     if (await planner.deadlineExpiredModal.isVisible({ timeout: 5000 }).catch(() => false)) {
+  890  |       await expect(planner.deadlineExpiredModalMessage).toBeVisible({ timeout: 10000 });
+  891  |       await planner.deadlineExpiredModalCloseButton.click();
+  892  |       await expect(planner.deadlineExpiredModal).toBeHidden({ timeout: 10000 });
+  893  |       await expect(planner.deadlineTimerCountingDown).toHaveCount(0);
+  894  |     }
+  895  |   });
+  896  | 
+  897  |   // Skipped due to bug: https://dev.azure.com/projectdisco/Digital-Services/_workitems/edit/19628
+  898  |   test(`TC:13536 - [Order Deadline Module] - Check order deadline modal appears when the user submits order for the day with passed deadline`, async ({
+  899  |     page,
+  900  |   }) => {
+  901  |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  902  |     userIdsToDelete.push(user.userId);
+  903  | 
+  904  |     // Seed the matrix first (adding products takes time), then set the artificial deadline
+  905  |     // relative to a fresh "now" so the countdown window isn't consumed by setup.
+  906  |     await page.goto(urls.orderPlanner);
+  907  |     await plannerPage.ensureMatrixHasProducts(page);
+  908  | 
+  909  |     // 90 seconds from now, in the zone the deadline itself is in - the enterprise's warehouse timezone,
+  910  |     // which on stage is not necessarily Amsterdam (see deadlineSimulationQuery).
+  911  |     const deadlineOffset = await getLocationDeadlineOffset(ENTERPRISE_WITH_DATA_ID);
+  912  |     await page.goto(`${urls.orderPlanner}${deadlineSimulationQuery(90, { utcOffset: deadlineOffset })}`);
+  913  | 
+  914  |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  915  | 
+> 916  |     await expect(planner.deadlineTimer).toBeVisible({ timeout: 10000 });
+       |                                         ^ Error: expect(locator).toBeVisible() failed
+  917  | 
+  918  |     const allInputs = planner.orderableInputs;
+  919  |     await expect(allInputs.first()).toBeVisible({ timeout: 30000 });
+  920  | 
+  921  |     // The deadline is simulated for TODAY, and the "order deadline expired" modal only fires for a
+  922  |     // day that has unsaved changes - so edit a cell for today. If today is not an orderable delivery
+  923  |     // day (e.g. a weekend), the scenario cannot be exercised - skip gracefully.
+  924  |     const todayForCell = new Date();
+  925  |     const todayDateKey = `${todayForCell.getFullYear()}-${String(todayForCell.getMonth() + 1).padStart(
+  926  |       2,
+  927  |       '0',
+  928  |     )}-${String(todayForCell.getDate()).padStart(2, '0')}`;
+  929  | 
+  930  |     let testInput = allInputs.first();
+  931  |     let inputTestId = '';
+  932  |     const count = await allInputs.count();
+  933  | 
+  934  |     for (let i = 0; i < Math.min(count, 50); i++) {
+  935  |       const currentInput = allInputs.nth(i);
+  936  |       if (!(await currentInput.isVisible().catch(() => false))) continue;
+  937  | 
+  938  |       const testId = (await currentInput.getAttribute('data-testid')) || '';
+  939  |       if (!testId.includes(todayDateKey)) continue;
+  940  | 
+  941  |       const currentValue = (await currentInput.inputValue()).trim();
+  942  |       if (currentValue !== '' && currentValue !== '0') {
+  943  |         continue;
+  944  |       }
+  945  | 
+  946  |       await currentInput.scrollIntoViewIfNeeded();
+  947  |       await currentInput.click({ force: true });
+  948  |       await currentInput.fill('15');
+  949  |       await page.keyboard.press('Tab');
+  950  | 
+  951  |       const orderButtonVisible = await planner.orderButton.isVisible().catch(() => false);
+  952  |       const discardButtonVisible = await planner.discardChangesButton.isVisible().catch(() => false);
+  953  | 
+  954  |       if (orderButtonVisible && discardButtonVisible) {
+  955  |         testInput = currentInput;
+  956  |         inputTestId = testId;
+  957  |         break;
+  958  |       } else {
+  959  |         await currentInput.fill('');
+  960  |         await page.keyboard.press('Tab');
+  961  |       }
+  962  |     }
+  963  | 
+  964  |     if (!inputTestId) {
+  965  |       test.skip(
+  966  |         true,
+  967  |         `Today (${todayDateKey}) is not an orderable delivery day; deadline-expired modal cannot be exercised.`,
+  968  |       );
+  969  |     }
+  970  | 
+  971  |     const enteredValue = await testInput.inputValue();
+  972  |     expect(enteredValue.trim(), 'Expected the value to be added to the input field').toBe('15');
+  973  | 
+  974  |     await expect(planner.orderButton).toBeVisible({ timeout: 5000 });
+  975  |     await expect(planner.discardChangesButton).toBeVisible({ timeout: 5000 });
+  976  | 
+  977  |     console.log('Waiting for deadline to expire (up to 90 seconds)...');
+  978  | 
+  979  |     await Promise.race([
+  980  |       planner.deadlineExpiredModal.waitFor({ state: 'visible', timeout: 90000 }),
+  981  |       page.waitForTimeout(90000),
+  982  |     ]);
+  983  | 
+  984  |     await expect(planner.deadlineExpiredModal).toBeVisible({ timeout: 5000 });
+  985  | 
+  986  |     await expect(planner.deadlineExpiredModalTitle).toBeVisible({ timeout: 10000 });
+  987  |     const titleText = await planner.deadlineExpiredModalTitle.textContent();
+  988  |     expect(titleText?.toLowerCase(), 'Expected modal title to be "Order deadline expired"').toContain(
+  989  |       'order deadline expired',
+  990  |     );
+  991  | 
+  992  |     await expect(planner.deadlineExpiredModalMessage).toBeVisible({ timeout: 10000 });
+  993  |     const messageText = await planner.deadlineExpiredModalMessage.textContent();
+  994  | 
+  995  |     expect(messageText, 'Expected modal message to mention deadline reached').toMatch(/deadline.*reached/i);
+  996  |     expect(messageText, 'Expected modal message to mention closing input').toMatch(/closed.*input/i);
+  997  |     expect(messageText, 'Expected modal message to mention removing unsaved values').toMatch(/removed.*unsaved/i);
+  998  | 
+  999  |     const clearedValue = await testInput.inputValue();
+  1000 |     expect(clearedValue.trim(), 'Expected added changes to be discarded after deadline passes').toBe('');
+  1001 | 
+  1002 |     await expect(planner.orderButton).toBeHidden({ timeout: 10000 });
+  1003 |     await expect(planner.discardChangesButton).toBeHidden({ timeout: 10000 });
+  1004 | 
+  1005 |     await expect(planner.deadlineExpiredModalCloseButton).toBeVisible({ timeout: 10000 });
+  1006 |     await planner.deadlineExpiredModalCloseButton.click();
+  1007 | 
+  1008 |     await expect(planner.deadlineExpiredModal).toBeHidden({ timeout: 10000 });
+  1009 | 
+  1010 |     if (inputTestId) {
+  1011 |       const inputAfterClose = page.locator(`input[data-testid="${inputTestId}"]`).first();
+  1012 | 
+  1013 |       if (await inputAfterClose.isVisible().catch(() => false)) {
+  1014 |         const isDisabled = await inputAfterClose.isDisabled();
+  1015 |         expect(
+  1016 |           isDisabled,
+```

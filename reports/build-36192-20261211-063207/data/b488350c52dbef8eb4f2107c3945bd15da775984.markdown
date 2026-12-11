@@ -1,0 +1,285 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:12966 - [Order confirmation] Check 'Order confirmation' modal after order editing
+- Location: playwright/specs/planner_2.spec.ts:524:7
+
+# Error details
+
+```
+Error: Failed to fetch enterprise cfc0f4d4-ce0c-461e-ada2-d527f0e4222c: {"id":"ada7f56b-1f62-41fd-addc-f89f352f7f13","message":"Token has been revoked","statusCode":401,"metadata":[{"defaultMessage":"Token has been revoked","translationCode":"backend.exceptions.auth.tokenRevoked","code":"TOKEN_REVOKED"}]}
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeDYvqKEs
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeDYvqKEs!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  118 |           }),
+  119 |         );
+  120 |       }, enterpriseId);
+  121 |       break; // Success, exit retry loop
+  122 |     } catch (error) {
+  123 |       retries--;
+  124 |       if (retries === 0) {
+  125 |         console.error('Failed to set enterprise selector in localStorage after 3 attempts:', error);
+  126 |         throw error;
+  127 |       }
+  128 |       console.log(`localStorage set failed, retrying... (${retries} attempts left)`);
+  129 |       await page.waitForTimeout(500);
+  130 |     }
+  131 |   }
+  132 | }
+  133 | 
+  134 | /** The enterprise the UI is currently working in, as the app itself resolves it. */
+  135 | export async function getEnterpriseSelectorFromLocalStorage(page: Page): Promise<string | null> {
+  136 |   return await page.evaluate(() => {
+  137 |     const raw = localStorage.getItem('stores-portal/enterprise-selector');
+  138 |     if (!raw) return null;
+  139 |     try {
+  140 |       return JSON.parse(raw)?.state?.currentEnterpriseId ?? null;
+  141 |     } catch {
+  142 |       return null;
+  143 |     }
+  144 |   });
+  145 | }
+  146 | 
+  147 | export async function addUserToEnterprise(
+  148 |   enterpriseId: string,
+  149 |   userId: string,
+  150 |   token?: string,
+  151 |   options?: { page?: Page; setEnterpriseSelector?: boolean },
+  152 | ) {
+  153 |   const response = await (
+  154 |     await api(token)
+  155 |   ).post(`${urls.api.enterprises}/${enterpriseId}/users`, {
+  156 |     data: {
+  157 |       ids: [userId],
+  158 |       action: 'add',
+  159 |     },
+  160 |   });
+  161 | 
+  162 |   if (!response.ok()) {
+  163 |     const errorText = await response.text();
+  164 |     throw new Error(`Failed to add user to enterprise: ${errorText}`);
+  165 |   }
+  166 | 
+  167 |   // Optionally set enterprise selector in localStorage if page is provided
+  168 |   if (options?.setEnterpriseSelector && options?.page) {
+  169 |     await setEnterpriseSelectorInLocalStorage(options.page, enterpriseId);
+  170 |   }
+  171 | 
+  172 |   return await response.json();
+  173 | }
+  174 | 
+  175 | /**
+  176 |  * Lets `userId` order for the enterprise. Since portal v1.19.0 ordering is the "Order rights" setting of a user on an
+  177 |  * enterprise, not the Orderer role: a Grower can order only where it is turned on. The PUT replaces the whole
+  178 |  * selection, so the users who can already order are sent along - otherwise another test's user on the same
+  179 |  * enterprise would lose the right.
+  180 |  */
+  181 | export async function grantOrderRights(enterpriseId: string, userId: string, token?: string) {
+  182 |   const orderRightsUrl = `${urls.api.settingsEnterprise}/${enterpriseId}/order-rights`;
+  183 | 
+  184 |   const current = await getWithRetry(async () => (await api(token)).get(orderRightsUrl));
+  185 |   if (!current.ok()) {
+  186 |     throw new Error(`Failed to read order rights for enterprise ${enterpriseId}: ${await current.text()}`);
+  187 |   }
+  188 |   const { users = [] } = (await current.json()) as { users?: { id: string; canOrder: boolean }[] };
+  189 |   const userIds = [...new Set([...users.filter((user) => user.canOrder).map((user) => user.id), userId])];
+  190 | 
+  191 |   const response = await (await api(token)).put(orderRightsUrl, { data: { userIds } });
+  192 |   if (!response.ok()) {
+  193 |     throw new Error(`Failed to grant order rights on enterprise ${enterpriseId}: ${await response.text()}`);
+  194 |   }
+  195 | 
+  196 |   return await response.json();
+  197 | }
+  198 | 
+  199 | export interface Enterprise {
+  200 |   id: string;
+  201 |   name: string;
+  202 |   erpCustomerKey: string;
+  203 |   subsidiaryCode: string;
+  204 |   unitsSystem?: string;
+  205 |   weekNumberingSystem?: string;
+  206 |   yearStart?: number;
+  207 |   weekStart?: number;
+  208 |   isBlocked?: boolean;
+  209 |   syncedAt?: string;
+  210 |   erpCustomerGroupId?: string;
+  211 | }
+  212 | 
+  213 | export async function getEnterprise(enterpriseId: string, token?: string): Promise<Enterprise> {
+  214 |   const response = await (await api(token)).get(`${urls.api.enterprises}/${enterpriseId}`);
+  215 | 
+  216 |   if (!response.ok()) {
+  217 |     const errorText = await response.text();
+> 218 |     throw new Error(`Failed to fetch enterprise ${enterpriseId}: ${errorText}`);
+      |           ^ Error: Failed to fetch enterprise cfc0f4d4-ce0c-461e-ada2-d527f0e4222c: {"id":"ada7f56b-1f62-41fd-addc-f89f352f7f13","message":"Token has been revoked","statusCode":401,"metadata":[{"defaultMessage":"Token has been revoked","translationCode":"backend.exceptions.auth.tokenRevoked","code":"TOKEN_REVOKED"}]}
+  219 |   }
+  220 | 
+  221 |   return await response.json();
+  222 | }
+  223 | 
+  224 | export interface EnterpriseSettings {
+  225 |   id?: string;
+  226 |   canSeePrices?: boolean | null;
+  227 |   canCreateLocations?: boolean | null;
+  228 |   canChangeShippingMethods?: boolean | null;
+  229 |   receiveOrderDetailedEmails?: boolean | null;
+  230 |   orderReferenceMode?: 'optional' | 'required' | null;
+  231 |   enterpriseId?: string;
+  232 |   subsidiaryCode?: string | null;
+  233 |   userId?: string | null;
+  234 | }
+  235 | 
+  236 | export async function getEnterpriseSettings(enterpriseId: string, token?: string): Promise<EnterpriseSettings> {
+  237 |   const response = await (await api(token)).get(`${urls.api.settingsEnterprise}/${enterpriseId}`);
+  238 | 
+  239 |   if (!response.ok()) {
+  240 |     const errorText = await response.text();
+  241 |     throw new Error(`Failed to read settings for enterprise ${enterpriseId}: ${errorText}`);
+  242 |   }
+  243 | 
+  244 |   return (await response.json().catch(() => ({}))) as EnterpriseSettings;
+  245 | }
+  246 | 
+  247 | /**
+  248 |  * Writes enterprise-level settings (admin Settings tab). POST /settings/upsert only behaves as an
+  249 |  * upsert when the existing row's `id` is part of the payload - without it the endpoint tries to
+  250 |  * insert and 500s on the unique enterprise_id constraint. Reads the current row first so the id is
+  251 |  * carried and untouched fields keep their values.
+  252 |  */
+  253 | export async function setEnterpriseSettings(
+  254 |   enterpriseId: string,
+  255 |   changes: Partial<EnterpriseSettings>,
+  256 |   token?: string,
+  257 | ): Promise<EnterpriseSettings> {
+  258 |   const current = await getEnterpriseSettings(enterpriseId, token).catch(() => ({}) as EnterpriseSettings);
+  259 | 
+  260 |   const alreadyMatches = Object.entries(changes).every(([key, value]) => current[key] === value);
+  261 |   if (current.id && alreadyMatches) return current;
+  262 | 
+  263 |   const response = await (
+  264 |     await api(token)
+  265 |   ).post(urls.api.settingsUpsert, {
+  266 |     data: { ...current, enterpriseId, ...changes },
+  267 |   });
+  268 | 
+  269 |   if (!response.ok()) {
+  270 |     const errorText = await response.text();
+  271 |     throw new Error(`Failed to write settings for enterprise ${enterpriseId}: ${errorText}`);
+  272 |   }
+  273 | 
+  274 |   return (await response.json().catch(() => ({}))) as EnterpriseSettings;
+  275 | }
+  276 | 
+  277 | /**
+  278 |  * Sets the enterprise "Price Visibility" setting (canSeePrices). Order details / order list only
+  279 |  * show the "Amount" field when this is enabled, so tests that assert on amount must enable it in
+  280 |  * setup.
+  281 |  */
+  282 | export async function setEnterprisePriceVisibility(enterpriseId: string, canSeePrices: boolean = true, token?: string) {
+  283 |   return await setEnterpriseSettings(enterpriseId, { canSeePrices }, token);
+  284 | }
+  285 | 
+  286 | /**
+  287 |  * Sets the enterprise "Order Reference" requirement. `required` makes the app refuse to commit
+  288 |  * orders that have no reference and raise the mandatory-reference modal instead of the order
+  289 |  * confirmation modal, which breaks every ordering test on that enterprise - so any test that sets
+  290 |  * `required` must restore it.
+  291 |  */
+  292 | export async function setEnterpriseOrderReferenceMode(
+  293 |   enterpriseId: string,
+  294 |   orderReferenceMode: 'optional' | 'required',
+  295 |   token?: string,
+  296 | ) {
+  297 |   return await setEnterpriseSettings(enterpriseId, { orderReferenceMode }, token);
+  298 | }
+  299 | 
+  300 | /**
+  301 |  * Enables the enterprise "Shipping methods" setting. Without it the Shipping method select on the
+  302 |  * create/edit order form and on Order details renders as `rc-select-disabled` and opens no options,
+  303 |  * so every shipping-method test must switch it on as part of setup rather than relying on the
+  304 |  * shared stage enterprise still carrying the setting.
+  305 |  */
+  306 | export async function setEnterpriseShippingMethodSelection(
+  307 |   enterpriseId: string,
+  308 |   canChangeShippingMethods: boolean = true,
+  309 |   token?: string,
+  310 | ) {
+  311 |   return await setEnterpriseSettings(enterpriseId, { canChangeShippingMethods }, token);
+  312 | }
+  313 | 
+  314 | export async function getEnterprises(page: number = 1, limit: number = 100, token?: string) {
+  315 |   const response = await (
+  316 |     await api(token)
+  317 |   ).get(`${urls.api.enterprises}?page=${page}&limit=${limit}`, {
+  318 |     data: {},
+```

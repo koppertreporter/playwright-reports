@@ -1,0 +1,283 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_orderbox_colors.spec.ts >> Planner - Order Box Colors >> TC:21410 - [Orderbox] Order mode ON: current/future order boxes show a recognized state colour and open order details
+- Location: playwright/specs/planner_orderbox_colors.spec.ts:106:7
+
+# Error details
+
+```
+Error: Expected an order box for day 25-12
+
+expect(locator).toBeVisible() failed
+
+Locator: locator('[data-testid="date-header:25-12"]').first()
+Expected: visible
+Timeout: 15000ms
+Error: element(s) not found
+
+Call log:
+  - Expected an order box for day 25-12 with timeout 15000ms
+  - waiting for locator('[data-testid="date-header:25-12"]').first()
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudePOFGQLu
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - heading "Planner" [level=2]
+  - separator
+  - text: Locations 7/7 selected
+  - combobox
+  - switch [checked]
+  - text: Order mode
+  - textbox "Search..."
+  - img
+  - text: "Week selection:"
+  - textbox "week 44 - 2026":
+    - /placeholder: Start week
+  - img "calendar"
+  - text: "-"
+  - textbox "week 2 - 2027":
+    - /placeholder: End week
+  - img "calendar"
+  - img
+  - text: Plkw P. van Geest B.V. - Loc. Gerbera week 2 Mon 11-01 Tue 12-01 Wed 13-01 Thu 14-01 Fri 15-01 week 1 Mon 04-01 Tue 05-01 Wed 06-01 Thu 07-01 Fri 08-01 week 53 Mon 28-12
+  - img
+  - text: Tue 29-12 Wed 30-12 Thu 31-12 week 52 Mon 21-12 Tue 22-12 Wed 23-12 Thu 24-12 week 51 Mon 14-12 Tue 15-12 Wed 16-12 Thu 17-12 Fri 18-12 week 50 week 49 week 48 week 47 week 46 week 45 week 44
+  - img
+  - text: Halyosan/single bag of 2 traps + Add product
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - textbox
+  - text: — — — — — — — Plkw P. van Geest Maasland bio Sierteelt No order data + Add product Plkw P. van Geest Maasland B.V. No order data + Add product Plkw P. van Geest Maasland Groenten paprika No order data + Add product All rights reserved. © Koppert 2026
+  - button "Digital Assistant":
+    - img
+    - text: Digital Assistant
+```
+
+# Test source
+
+```ts
+  1   | import { test, expect } from '../pages/testExtender';
+  2   | import { Page } from '@playwright/test';
+  3   | import { plannerSelectors } from '../selectors/planner.selectors';
+  4   | import { corpnavSelectors } from '../selectors/corpnav.selectors';
+  5   | import { login } from '../helpers/api/auth';
+  6   | import { deleteUser, getTokenFromLocalStorage } from '../helpers/api/user';
+  7   | import { ordersPage } from '../pages/orders';
+  8   | import { plannerPage } from '../pages/planner.page';
+  9   | import { createOrderWithFutureDeliveryDate, createOrderWithPastDeliveryDate } from '../helpers/api/orders';
+  10  | import { removeAllOrders } from '../helpers/api/fo';
+  11  | import { setEnterpriseSelectorInLocalStorage } from '../helpers/api/enterprises';
+  12  | 
+  13  | // Order-box (date-header cube) state colours. The cube icon was restyled around 2026-08-14 and its
+  14  | // viewBox changed from "0 0 20 22" to "0 0 48 48"; the states themselves are unchanged.
+  15  | // Re-measured on stage 2026-08-14:
+  16  | //  - editable / future order (dark green): rgb(68, 105, 94)  - observed on both newly placed and
+  17  | //                                                              previously placed future-dated orders
+  18  | //  - order missing a required reference:   rgb(233, 157, 89) - the "red boxes" the mandatory-reference
+  19  | //                                                              modal refers to, on enterprises with
+  20  | //                                                              Order Reference = Required
+  21  | //  - placed / past order (grey):           rgb(197, 194, 184) - UNVERIFIED against the restyle. A
+  22  | //                                              past-dated order seeds fine but renders no cube on stage,
+  23  | //                                              so this state could not be sampled; the value below is the
+  24  | //                                              pre-restyle one and the shade is reported to have darkened.
+  25  | // NOTE: the shared test enterprise accumulates orders across runs (delivered/past orders cannot be removed),
+  26  | // so a "single" seeded order may share a delivery day with other orders. Tests therefore assert a RECOGNIZED
+  27  | // order-state colour + correct click behaviour, and skip-guard the parts that depend on non-reproducible data.
+  28  | const COLOR_GREY = 'rgb(197, 194, 184)';
+  29  | const RECOGNIZED_COLORS = ['rgb(68, 105, 94)', COLOR_GREY, 'rgb(233, 157, 89)'];
+  30  | 
+  31  | const ENTERPRISE_WITH_DATA_ID = 'cfc0f4d4-ce0c-461e-ada2-d527f0e4222c';
+  32  | const GROUPING_OPTIONS: Array<'Products' | 'Units per products' | 'Grouped by beneficial'> = [
+  33  |   'Products',
+  34  |   'Units per products',
+  35  |   'Grouped by beneficial',
+  36  | ];
+  37  | 
+  38  | test.describe('Planner - Order Box Colors', () => {
+  39  |   let planner: ReturnType<typeof plannerSelectors>;
+  40  |   let corpnav: ReturnType<typeof corpnavSelectors>;
+  41  |   const userIdsToDelete: string[] = [];
+  42  | 
+  43  |   test.beforeEach(async ({ page }) => {
+  44  |     planner = plannerSelectors(page);
+  45  |     corpnav = corpnavSelectors(page);
+  46  |   });
+  47  | 
+  48  |   test.afterEach(async ({ page }) => {
+  49  |     await login({ page, acceptCookies: false });
+  50  |     for (const userId of userIdsToDelete) {
+  51  |       await deleteUser(userId).catch(() => {});
+  52  |     }
+  53  |     userIdsToDelete.length = 0;
+  54  |   });
+  55  | 
+  56  |   async function setupUser(page: Page) {
+  57  |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  58  |     userIdsToDelete.push(user.userId);
+  59  |   }
+  60  | 
+  61  |   async function seedFutureOrder(page: Page) {
+  62  |     let token = await getTokenFromLocalStorage(page);
+  63  |     await removeAllOrders(ENTERPRISE_WITH_DATA_ID, token).catch(() => {});
+  64  |     token = await getTokenFromLocalStorage(page);
+  65  |     return createOrderWithFutureDeliveryDate(ENTERPRISE_WITH_DATA_ID, 14, token);
+  66  |   }
+  67  | 
+  68  |   // Entering the planner route straight after the session is restored can bounce back to Home while the
+  69  |   // app re-resolves the enterprise, so wait for the route to settle before touching the toggle.
+  70  |   async function openPlanner(page: Page, orderMode: boolean) {
+  71  |     await setEnterpriseSelectorInLocalStorage(page, ENTERPRISE_WITH_DATA_ID);
+  72  |     await plannerPage.gotoPlannerStable(page);
+  73  |     await plannerPage.switchOrderMode(page, orderMode);
+  74  |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  75  |   }
+  76  | 
+  77  |   // A day carrying an order shows a recognized order-state cube that is clickable and opens either the single
+  78  |   // order-details view or the multi-order list. Returns the detected cube colour.
+  79  |   async function assertOrderBoxForDate(page: Page, dateKey: string): Promise<string | null> {
+  80  |     const header = planner.dateHeaderByKey(dateKey);
+> 81  |     await expect(header, `Expected an order box for day ${dateKey}`).toBeVisible({ timeout: 15000 });
+      |                                                                      ^ Error: Expected an order box for day 25-12
+  82  | 
+  83  |     const cube = header.locator('svg[viewBox="0 0 48 48"]').first();
+  84  |     await expect(cube, `Expected an order-box cube for day ${dateKey}`).toBeVisible({ timeout: 15000 });
+  85  | 
+  86  |     const color = await plannerPage.getOrderBoxStateColor(page, dateKey);
+  87  |     expect(
+  88  |       RECOGNIZED_COLORS,
+  89  |       `Order box colour for ${dateKey} should be a recognized state colour, got ${color}`,
+  90  |     ).toContain(color);
+  91  | 
+  92  |     await cube.click({ force: true });
+  93  | 
+  94  |     // The day opens one order's details or the multi-order list. The list carries no "Open" button when
+  95  |     // the day's orders are all still on temporary #NSO- ids, so both popup variants count as opened.
+  96  |     const opened = planner.orderDetailsModal.or(planner.dateHeaderPopup).or(planner.dateHeaderMultiOrderPopup).first();
+  97  |     await expect(opened, 'Clicking an order box should open order details or the multi-order popup').toBeVisible({
+  98  |       timeout: 15000,
+  99  |     });
+  100 | 
+  101 |     await plannerPage.closeOrderDetailsModalIfVisible(page).catch(() => {});
+  102 |     await page.keyboard.press('Escape').catch(() => {});
+  103 |     return color;
+  104 |   }
+  105 | 
+  106 |   test('TC:21410 - [Orderbox] Order mode ON: current/future order boxes show a recognized state colour and open order details', async ({
+  107 |     page,
+  108 |   }) => {
+  109 |     await setupUser(page);
+  110 |     const order = await seedFutureOrder(page);
+  111 |     await openPlanner(page, true);
+  112 | 
+  113 |     const dateKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  114 |     await assertOrderBoxForDate(page, dateKey);
+  115 |   });
+  116 | 
+  117 |   test('TC:21409 - [Orderbox] Order mode ON: past order boxes are read-only (grey) and empty days show no order box', async ({
+  118 |     page,
+  119 |   }) => {
+  120 |     await setupUser(page);
+  121 | 
+  122 |     let token = await getTokenFromLocalStorage(page);
+  123 |     await removeAllOrders(ENTERPRISE_WITH_DATA_ID, token).catch(() => {});
+  124 |     token = await getTokenFromLocalStorage(page);
+  125 | 
+  126 |     let past: { deliveryDate: string } | null = null;
+  127 |     try {
+  128 |       past = await createOrderWithPastDeliveryDate(ENTERPRISE_WITH_DATA_ID, 7, token);
+  129 |     } catch {
+  130 |       past = null;
+  131 |     }
+  132 | 
+  133 |     await openPlanner(page, true);
+  134 |     await plannerPage.selectPastWeekRange(page).catch(() => {});
+  135 |     await page.waitForTimeout(2000);
+  136 | 
+  137 |     if (!past) {
+  138 |       test.skip(true, 'Could not seed a past-dated order on the shared enterprise; past order box not verifiable.');
+  139 |     }
+  140 | 
+  141 |     const pastKey = await plannerPage.getDateKeyForDate(past!.deliveryDate);
+  142 |     const pastHeaderVisible = await planner
+  143 |       .dateHeaderByKey(pastKey)
+  144 |       .isVisible()
+  145 |       .catch(() => false);
+  146 |     if (!pastHeaderVisible) {
+  147 |       test.skip(true, `Past delivery day ${pastKey} is outside the reachable planner week range on stage.`);
+  148 |     }
+  149 | 
+  150 |     const color = await assertOrderBoxForDate(page, pastKey);
+  151 |     expect(color, 'Past order box is expected to render as grey (placed/read-only)').toBe(COLOR_GREY);
+  152 |   });
+  153 | 
+  154 |   test('TC:21411 - [Orderbox] Order mode ON: delivery days without orders show no order box', async ({ page }) => {
+  155 |     await setupUser(page);
+  156 |     const order = await seedFutureOrder(page);
+  157 |     await openPlanner(page, true);
+  158 | 
+  159 |     const orderKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  160 |     await expect(planner.dateHeaderByKey(orderKey)).toBeVisible({ timeout: 15000 });
+  161 | 
+  162 |     const allHeaders = await planner.dateHeaders.count();
+  163 |     const headersWithCube = await planner.dateHeadersWithOrderIndicator.count();
+  164 |     expect(allHeaders, 'Expected date headers to be rendered').toBeGreaterThan(0);
+  165 |     expect(headersWithCube, 'Only days with orders should render an order-box cube').toBeLessThan(allHeaders);
+  166 |   });
+  167 | 
+  168 |   test('TC:21415 - [Orderbox] Order mode OFF: order boxes show a recognized state colour and open order details', async ({
+  169 |     page,
+  170 |   }) => {
+  171 |     await setupUser(page);
+  172 |     const order = await seedFutureOrder(page);
+  173 |     await openPlanner(page, false);
+  174 | 
+  175 |     const dateKey = await plannerPage.getDateKeyForDate(order.deliveryDate);
+  176 |     await assertOrderBoxForDate(page, dateKey);
+  177 |   });
+  178 | 
+  179 |   test('TC:21417 - [Orderbox] Order mode OFF: order box colour coding stays consistent across grouping options', async ({
+  180 |     page,
+  181 |   }) => {
+```

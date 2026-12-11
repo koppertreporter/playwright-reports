@@ -1,0 +1,290 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: lagBuster.spec.ts >> Planner - Lag Buster >> TC:14329 - Check if 'Your changes were discarded' modal appears after order Deleting for the SAME location
+- Location: playwright/specs/lagBuster.spec.ts:1042:7
+
+# Error details
+
+```
+Error: Expected at least 2 empty cells for same product
+
+expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 2
+Received:    0
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudemXpsQzr
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudemXpsQzr!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1006 |     await keptInputClient2.scrollIntoViewIfNeeded();
+  1007 |     await keptInputClient2.click();
+  1008 |     await keptInputClient2.fill('44');
+  1009 |     await page2.waitForTimeout(1000);
+  1010 | 
+  1011 |     const targetInput3 = page.locator(`input[data-testid="${targetTestId3}"]`);
+  1012 |     await targetInput3.scrollIntoViewIfNeeded();
+  1013 |     const currentValue3 = (await targetInput3.inputValue()).trim();
+  1014 |     const newValue3 = currentValue3 === '6' ? '20' : '6';
+  1015 |     await targetInput3.click();
+  1016 |     await targetInput3.fill(newValue3);
+  1017 |     await targetInput3.press('Tab');
+  1018 |     await page.waitForTimeout(1000);
+  1019 | 
+  1020 |     await plannerPage.clickOrderButton(page);
+  1021 |     await page.waitForTimeout(1000);
+  1022 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  1023 |     await planner.orderConfirmationModalConfirmButton.click();
+  1024 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  1025 |     await page.waitForTimeout(3000);
+  1026 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1027 |     await page.waitForTimeout(2000);
+  1028 | 
+  1029 |     await verifyDiscardedModal(page2, planner2, locationName);
+  1030 | 
+  1031 |     await page2.waitForTimeout(2000);
+  1032 | 
+  1033 |     await expect(dirtyInputClient2, "Step 8: qty=33 should be replaced by Client 1's ordered qty").toHaveValue(
+  1034 |       newValue3,
+  1035 |       { timeout: 15000 },
+  1036 |     );
+  1037 |     await expect(keptInputClient2, "Client 2's edit in a cell Client 1 did not order should be kept").toHaveValue('44');
+  1038 | 
+  1039 |     await context2.close();
+  1040 |   });
+  1041 | 
+  1042 |   test(`TC:14329 - Check if 'Your changes were discarded' modal appears after order Deleting for the SAME location`, async ({
+  1043 |     page,
+  1044 |     browser,
+  1045 |   }) => {
+  1046 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1047 |     userIdsToDelete.push(user1.userId);
+  1048 | 
+  1049 |     await page.goto(urls.orderPlanner);
+  1050 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  1051 |     await page.waitForTimeout(3000);
+  1052 | 
+  1053 |     const locationName = await selectSingleLocation(page, planner);
+  1054 | 
+  1055 |     await plannerPage.switchOrderMode(page, true);
+  1056 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  1057 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1058 |     await page.waitForTimeout(2000);
+  1059 | 
+  1060 |     // Create fresh orders on 2 empty cells for the same product (ensures deletable status)
+  1061 |     const allInputs = planner.orderableInputs;
+  1062 |     const inputCount = await allInputs.count();
+  1063 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  1064 | 
+  1065 |     let productNameFromTestId = '';
+  1066 |     const createdCells: string[] = [];
+  1067 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  1068 |       const tempInput = allInputs.nth(i);
+  1069 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  1070 |       if (!isEditable) continue;
+  1071 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  1072 |       if (isDisabled) continue;
+  1073 |       const value = (await tempInput.inputValue()).trim();
+  1074 |       if (value && value !== '0') continue;
+  1075 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  1076 |       if (!testId) continue;
+  1077 |       // A delivery date close to today is past the product's order deadline in F&O, which then books the order
+  1078 |       // on its next delivery day instead (ordered on a Friday for Monday 30.11, it landed on Tuesday 01.12) and
+  1079 |       // the cell this test edits is left empty. Two weeks out keeps the order on the day it was placed for.
+  1080 |       if (daysUntilCellDate(testId) < MIN_DAYS_AHEAD_FOR_STABLE_ORDER) continue;
+  1081 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  1082 |       if (!productMatch) continue;
+  1083 |       if (!productNameFromTestId) productNameFromTestId = productMatch[1];
+  1084 |       if (!testId.includes(productNameFromTestId)) continue;
+  1085 | 
+  1086 |       // Dismiss any leftover modal (success / congratulations / first-order tutorial) that may
+  1087 |       // have been triggered by the previous interaction — these intercept clicks on planner cells.
+  1088 |       const visibleModal = page.locator('.ant-modal-wrap:visible').first();
+  1089 |       if (await visibleModal.isVisible({ timeout: 500 }).catch(() => false)) {
+  1090 |         const closeBtn = visibleModal
+  1091 |           .locator('button.ant-btn-circle, button.ant-modal-close, button:has-text("Close")')
+  1092 |           .first();
+  1093 |         await closeBtn.click({ timeout: 2000 }).catch(() => {});
+  1094 |         await visibleModal.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  1095 |       }
+  1096 | 
+  1097 |       const inp = page.locator(`input[data-testid="${testId}"]`);
+  1098 |       await inp.scrollIntoViewIfNeeded();
+  1099 |       await inp.click();
+  1100 |       await inp.fill(String(createdCells.length === 0 ? 7 : 9));
+  1101 |       await inp.press('Tab');
+  1102 |       await page.waitForTimeout(500);
+  1103 |       createdCells.push(testId);
+  1104 |       if (createdCells.length >= 2) break;
+  1105 |     }
+> 1106 |     expect(createdCells.length, 'Expected at least 2 empty cells for same product').toBeGreaterThanOrEqual(2);
+       |                                                                                     ^ Error: Expected at least 2 empty cells for same product
+  1107 | 
+  1108 |     await plannerPage.clickOrderButton(page);
+  1109 |     await page.waitForTimeout(1000);
+  1110 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  1111 |     await planner.orderConfirmationModalConfirmButton.click();
+  1112 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  1113 |     await page.waitForTimeout(3000);
+  1114 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1115 |     await page.waitForTimeout(2000);
+  1116 | 
+  1117 |     const targetTestId = createdCells[0];
+  1118 |     const targetTestId2 = createdCells[1];
+  1119 | 
+  1120 |     const { context2, page2, planner2 } = await setupClient2(browser, user1, locationName);
+  1121 | 
+  1122 |     // Scroll Client 2 planner to show both target date cells (may be in future weeks)
+  1123 |     const scrollRight = page2.locator('[data-testid^="scroll-right"]').first();
+  1124 |     for (let scrollAttempt = 0; scrollAttempt < 15; scrollAttempt++) {
+  1125 |       const cell1 = await page2.locator(`input[data-testid="${targetTestId}"]`).count();
+  1126 |       const cell2 = await page2.locator(`input[data-testid="${targetTestId2}"]`).count();
+  1127 |       if (cell1 > 0 && cell2 > 0) break;
+  1128 |       const arrowVisible = await scrollRight
+  1129 |         .waitFor({ state: 'visible', timeout: 3000 })
+  1130 |         .then(() => true)
+  1131 |         .catch(() => false);
+  1132 |       if (!arrowVisible) break;
+  1133 |       await scrollRight.click({ timeout: 5000 }).catch(() => {});
+  1134 |       await page2.waitForTimeout(1000);
+  1135 |     }
+  1136 | 
+  1137 |     // Step 3: Client 1 deletes the first cell by setting qty to 0
+  1138 |     await scrollPlannerToCells(page, [targetTestId, targetTestId2]);
+  1139 |     const targetInput = page.locator(`input[data-testid="${targetTestId}"]`);
+  1140 |     await targetInput.scrollIntoViewIfNeeded();
+  1141 |     await targetInput.click();
+  1142 |     const savedVal = (await targetInput.inputValue()).trim();
+  1143 |     expect(savedVal, 'Cell should have saved value 7 before deletion').toBe('7');
+  1144 |     await targetInput.fill('0');
+  1145 |     await targetInput.press('Tab');
+  1146 |     await page.waitForTimeout(2000);
+  1147 | 
+  1148 |     const deletingModal = planner.deletingQuantitiesModal;
+  1149 |     let deletionModalAppeared = false;
+  1150 |     try {
+  1151 |       await expect(deletingModal).toBeVisible({ timeout: 5000 });
+  1152 |       deletionModalAppeared = true;
+  1153 |     } catch {
+  1154 |       // Modal may appear after clicking Order instead
+  1155 |     }
+  1156 | 
+  1157 |     if (deletionModalAppeared) {
+  1158 |       await planner.deletingQuantitiesModalConfirmButton.click();
+  1159 |       await expect(deletingModal).not.toBeVisible({ timeout: 10000 });
+  1160 |       await page.waitForTimeout(2000);
+  1161 |     } else {
+  1162 |       await plannerPage.clickOrderButton(page);
+  1163 |       await page.waitForTimeout(1000);
+  1164 |       try {
+  1165 |         await expect(deletingModal).toBeVisible({ timeout: 5000 });
+  1166 |         await planner.deletingQuantitiesModalConfirmButton.click();
+  1167 |         await expect(deletingModal).not.toBeVisible({ timeout: 10000 });
+  1168 |         await page.waitForTimeout(1000);
+  1169 |       } catch {
+  1170 |         // No deletion modal after Order click either
+  1171 |       }
+  1172 |       const confirmModal = planner.orderConfirmationModal;
+  1173 |       try {
+  1174 |         await expect(confirmModal).toBeVisible({ timeout: 5000 });
+  1175 |         await planner.orderConfirmationModalConfirmButton.click();
+  1176 |         await expect(confirmModal).not.toBeVisible({ timeout: 10000 });
+  1177 |       } catch {
+  1178 |         // No confirmation modal
+  1179 |       }
+  1180 |       await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  1181 |       await page.waitForTimeout(2000);
+  1182 |     }
+  1183 | 
+  1184 |     // Wait for client 2 to sync the deletion
+  1185 |     const syncCell = page2.locator(`input[data-testid="${targetTestId}"]`);
+  1186 |     await expect(syncCell).not.toHaveValue('7', { timeout: 30000 });
+  1187 |     const modalVisibleAfterStep3 = await planner2.changesDiscardedModal.isVisible({ timeout: 5000 }).catch(() => false);
+  1188 |     expect(modalVisibleAfterStep3, 'Step 3: Modal should NOT appear when Client 2 has no changes').toBe(false);
+  1189 | 
+  1190 |     // Step 5: Client 2 edits the second cell (unsaved), Client 1 deletes same cell
+  1191 |     const targetInputClient2 = page2.locator(`input[data-testid="${targetTestId2}"]`);
+  1192 |     await targetInputClient2.scrollIntoViewIfNeeded();
+  1193 |     await targetInputClient2.click();
+  1194 |     await targetInputClient2.fill('5');
+  1195 |     await page2.waitForTimeout(1000);
+  1196 | 
+  1197 |     const targetInput2Client1 = page.locator(`input[data-testid="${targetTestId2}"]`);
+  1198 |     await page.waitForTimeout(2000);
+  1199 |     await scrollPlannerToCells(page, [targetTestId2]);
+  1200 |     await targetInput2Client1.scrollIntoViewIfNeeded();
+  1201 |     await targetInput2Client1.click({ force: true });
+  1202 |     await targetInput2Client1.fill('0', { force: true });
+  1203 |     await targetInput2Client1.press('Tab');
+  1204 |     await page.waitForTimeout(2000);
+  1205 | 
+  1206 |     const deletingModal2 = planner.deletingQuantitiesModal;
+```

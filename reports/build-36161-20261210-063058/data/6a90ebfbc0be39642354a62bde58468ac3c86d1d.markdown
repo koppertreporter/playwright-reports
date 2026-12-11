@@ -1,0 +1,285 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner.spec.ts >> Planner >> TC:14671 - [Double orders popup] Check Double orders popup and navigation to Order details for Double order
+- Location: playwright/specs/planner.spec.ts:307:7
+
+# Error details
+
+```
+Error: Failed to fetch orders for enterprise cfc0f4d4-ce0c-461e-ada2-d527f0e4222c: {"id":"800839a5-9c96-4abd-a3d5-3fd434bed819","message":"Unhandled third party API error","statusCode":502,"metadata":[{"defaultMessage":"Request failed with status code 401","translationCode":"backend.exceptions.common.unhandledThirdParty","code":"UNHANDLED_THIRD_PARTY_API_ERROR"}]}
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudetXZllqm
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudetXZllqm!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  125 |     throw new Error('Missing FO_URL in .env');
+  126 |   }
+  127 | 
+  128 |   const token = await getFoToken();
+  129 |   const ctx = await playwrightRequest.newContext();
+  130 |   const response = await ctx.post(FO_URL, {
+  131 |     headers: {
+  132 |       Authorization: `Bearer ${token}`,
+  133 |       'Content-Type': 'application/json',
+  134 |     },
+  135 |     data: { _request: JSON.stringify(payload) },
+  136 |     timeout: 120_000,
+  137 |   });
+  138 | 
+  139 |   if (!response.ok()) {
+  140 |     throw new Error(`F&O processRequest failed (${response.status()}): ${await response.text()}`);
+  141 |   }
+  142 | 
+  143 |   const result = transformFoResponse(await response.text());
+  144 | 
+  145 |   if (result.ERRORS) {
+  146 |     const errorMsg = result.ERRORS.ERROR || JSON.stringify(result.ERRORS);
+  147 |     throw new Error(`F&O error: ${errorMsg}`);
+  148 |   }
+  149 | 
+  150 |   return result;
+  151 | }
+  152 | 
+  153 | export interface RemoveOrderParams {
+  154 |   enterpriseId: string;
+  155 |   orderId: string;
+  156 |   token?: string;
+  157 | }
+  158 | 
+  159 | export async function removeOrder({ enterpriseId, orderId, token }: RemoveOrderParams): Promise<Record<string, any>> {
+  160 |   const documentId = orderId.replace(/^#/, '');
+  161 | 
+  162 |   if (documentId.startsWith('NSO-')) {
+  163 |     throw new Error(
+  164 |       `Cannot remove order with temporary ID "${documentId}". The permanent F&O order ID (e.g. US1-SO00…) is required.`,
+  165 |     );
+  166 |   }
+  167 | 
+  168 |   const enterprise = await getEnterprise(enterpriseId, token);
+  169 |   const { subsidiaryCode, accountId } = parseErpCustomerKey(enterprise.erpCustomerKey);
+  170 | 
+  171 |   return callFoProcessRequest({
+  172 |     Request: {
+  173 |       Operation: 'DeleteOrder',
+  174 |       PARAMS: {
+  175 |         accountId,
+  176 |         documentId,
+  177 |         documentType: 'ORDER',
+  178 |       },
+  179 |       WebsiteId: enterprise.subsidiaryCode || subsidiaryCode,
+  180 |     },
+  181 |   });
+  182 | }
+  183 | 
+  184 | export interface OrderListItem {
+  185 |   id: string;
+  186 |   deliveryDate: string;
+  187 |   locationName: string;
+  188 |   shippingStatus: string;
+  189 |   reference: string;
+  190 |   status: string;
+  191 |   subtotal: number;
+  192 |   currency: string;
+  193 |   pcs: number;
+  194 | }
+  195 | 
+  196 | // The order list is served by F&O through the API gateway and answers 502
+  197 | // ("Unhandled third party API error") in bursts on stage. getOrders is mostly used from setup and
+  198 | // teardown, so a single burst used to kill whole spec files before their first step - retry instead.
+  199 | const ORDER_LIST_ATTEMPTS = 4;
+  200 | const ORDER_LIST_RETRY_DELAY_MS = 5_000;
+  201 | // Backstop for an endpoint that stops paginating - see the note in getOrders.
+  202 | const ORDER_LIST_MAX_PAGES = 50;
+  203 | 
+  204 | export async function getOrders(enterpriseId: string, token?: string): Promise<OrderListItem[]> {
+  205 |   const limit = 100;
+  206 | 
+  207 |   const fetchPage = async (page: number): Promise<OrderListItem[]> => {
+  208 |     let lastError: Error | undefined;
+  209 | 
+  210 |     for (let attempt = 1; attempt <= ORDER_LIST_ATTEMPTS; attempt++) {
+  211 |       const response = await (
+  212 |         await api(token)
+  213 |       ).get(`${process.env.apiURL}/api/v1/ordering/orders/list`, {
+  214 |         params: { page, limit, sortBy: 'deliveryDate.desc' },
+  215 |         headers: { 'x-enterprise-id': enterpriseId },
+  216 |         timeout: 120_000,
+  217 |       });
+  218 | 
+  219 |       if (response.ok()) {
+  220 |         const data = await response.json();
+  221 |         return Array.isArray(data?.items) ? data.items : [];
+  222 |       }
+  223 | 
+  224 |       const errorText = await response.text();
+> 225 |       lastError = new Error(`Failed to fetch orders for enterprise ${enterpriseId}: ${errorText}`);
+      |                   ^ Error: Failed to fetch orders for enterprise cfc0f4d4-ce0c-461e-ada2-d527f0e4222c: {"id":"800839a5-9c96-4abd-a3d5-3fd434bed819","message":"Unhandled third party API error","statusCode":502,"metadata":[{"defaultMessage":"Request failed with status code 401","translationCode":"backend.exceptions.common.unhandledThirdParty","code":"UNHANDLED_THIRD_PARTY_API_ERROR"}]}
+  226 | 
+  227 |       if (response.status() < 500 || attempt === ORDER_LIST_ATTEMPTS) break;
+  228 |       console.log(
+  229 |         `getOrders got ${response.status()} for ${enterpriseId}, retry ${attempt}/${ORDER_LIST_ATTEMPTS - 1}`,
+  230 |       );
+  231 |       await new Promise((resolve) => setTimeout(resolve, ORDER_LIST_RETRY_DELAY_MS * attempt));
+  232 |     }
+  233 | 
+  234 |     throw lastError;
+  235 |   };
+  236 | 
+  237 |   // On an enterprise holding unsynced #NSO- orders the endpoint stops paginating: it ignores `page`,
+  238 |   // returns the same rows every time and hands back MORE than `limit` of them, so "a short page means
+  239 |   // the end" never fires. Left unguarded that spins forever - one run reached page 1038 before the
+  240 |   // test timed out. Stop as soon as a page brings nothing new, and cap the walk regardless.
+  241 |   const allItems: OrderListItem[] = [];
+  242 |   const seen = new Set<string>();
+  243 | 
+  244 |   for (let page = 0; page < ORDER_LIST_MAX_PAGES; page++) {
+  245 |     const items = await fetchPage(page);
+  246 |     const fresh = items.filter((order) => !seen.has(order.id));
+  247 |     fresh.forEach((order) => seen.add(order.id));
+  248 |     allItems.push(...fresh);
+  249 | 
+  250 |     if (items.length < limit) break;
+  251 |     if (!fresh.length) {
+  252 |       console.log(`getOrders: ${enterpriseId} returned page ${page} identical to the previous one - stopping.`);
+  253 |       break;
+  254 |     }
+  255 |   }
+  256 | 
+  257 |   return allItems;
+  258 | }
+  259 | 
+  260 | // Freshly created orders land in the order list with a temporary NSO- prefix until F&O sync runs
+  261 | // and assigns a real ERP ID. While in NSO- state the UI hides the "View details" action, so any
+  262 | // test that needs to open an order it just created must wait for the prefix to clear.
+  263 | export async function waitForOpenOrder(
+  264 |   enterpriseId: string,
+  265 |   options: { timeoutMs?: number; intervalMs?: number; token?: string } = {},
+  266 | ): Promise<OrderListItem> {
+  267 |   const timeoutMs = options.timeoutMs ?? 90_000;
+  268 |   const intervalMs = options.intervalMs ?? 3_000;
+  269 |   const deadline = Date.now() + timeoutMs;
+  270 | 
+  271 |   while (Date.now() < deadline) {
+  272 |     const orders = await getOrders(enterpriseId, options.token);
+  273 |     const ready = orders.find((o) => !o.id.startsWith('NSO-') && !/cancelled|delivered|released/i.test(o.status || ''));
+  274 |     if (ready) return ready;
+  275 |     await new Promise((r) => setTimeout(r, intervalMs));
+  276 |   }
+  277 |   throw new Error(
+  278 |     `waitForOpenOrder: no non-NSO Open order appeared for enterprise ${enterpriseId} within ${timeoutMs}ms`,
+  279 |   );
+  280 | }
+  281 | 
+  282 | // The order list page does not read the list above: it reads /api/v2/ordering/orders/list, which the
+  283 | // backend answers from a cache and refreshes in the background on each call (stale-while-revalidate).
+  284 | // So the page can keep showing an order under its temporary NSO- id - with no "View details" - for
+  285 | // minutes after F&O numbered it and the v1 list above already reports the number. Poll that same
+  286 | // endpoint with the same query the page sends until it shows this order numbered: every poll also
+  287 | // drives the cache refresh, and once it answers with the number, so does the page's own request.
+  288 | export async function waitForOrderListToShowNumber(
+  289 |   enterpriseId: string,
+  290 |   reference: string,
+  291 |   options: { timeoutMs?: number; intervalMs?: number; token?: string } = {},
+  292 | ): Promise<{ id: string; reference: string; deliveryDate: string }> {
+  293 |   // F&O numbering alone routinely takes over two minutes on stage, and the cache trails it.
+  294 |   const timeoutMs = options.timeoutMs ?? 300_000;
+  295 |   const intervalMs = options.intervalMs ?? 5_000;
+  296 |   const deadline = Date.now() + timeoutMs;
+  297 | 
+  298 |   // The query the order list page sends when it opens: one year either side of today.
+  299 |   const today = moment.tz(APP_TIMEZONE);
+  300 |   const params = {
+  301 |     purpose: 'delivery,business',
+  302 |     startDate: today.clone().subtract(1, 'year').format('YYYY-MM-DD'),
+  303 |     endDate: today.clone().add(1, 'year').format('YYYY-MM-DD'),
+  304 |   };
+  305 | 
+  306 |   let lastSeen = 'not listed';
+  307 |   while (Date.now() < deadline) {
+  308 |     const response = await (
+  309 |       await api(options.token)
+  310 |     ).get(`${process.env.apiURL}/api/v2/ordering/orders/list`, {
+  311 |       params,
+  312 |       headers: { 'x-enterprise-id': enterpriseId },
+  313 |       timeout: 120_000,
+  314 |     });
+  315 |     if (!response.ok()) {
+  316 |       throw new Error(
+  317 |         `waitForOrderListToShowNumber: order list for enterprise ${enterpriseId} answered ${response.status()}: ${await response.text()}`,
+  318 |       );
+  319 |     }
+  320 | 
+  321 |     const items: { id: string; reference: string; deliveryDate: string }[] = (await response.json())?.items ?? [];
+  322 |     const order = items.find((item) => item.reference === reference);
+  323 |     if (order && !order.id.startsWith('NSO-')) return order;
+  324 |     lastSeen = order ? `listed as ${order.id}` : 'not listed';
+  325 | 
+```

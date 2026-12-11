@@ -1,0 +1,289 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orderList.spec.ts >> Order List >> TC:19745 - [Order confirmation] Check that 'delete qty' modal is shown only when previously saved quantities are set to empty or zero
+- Location: playwright/specs/orderList.spec.ts:1018:7
+
+# Error details
+
+```
+Test timeout of 300000ms exceeded.
+```
+
+```
+Error: waitForOrderListToShowNumber: order list for enterprise ceea018e-2711-4003-bcef-ce5600f74c40 answered 403: {"id":"5bf78974-b37c-422f-8937-18bb684ad47d","message":"Forbidden resource","statusCode":403,"metadata":[{"defaultMessage":"Forbidden resource","translationCode":"backend.exceptions.common.unhandledHttpError","code":"UNHANDLED_HTTP_ERROR"}]}
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeuEWskzL
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeuEWskzL!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  216 |         timeout: 120_000,
+  217 |       });
+  218 | 
+  219 |       if (response.ok()) {
+  220 |         const data = await response.json();
+  221 |         return Array.isArray(data?.items) ? data.items : [];
+  222 |       }
+  223 | 
+  224 |       const errorText = await response.text();
+  225 |       lastError = new Error(`Failed to fetch orders for enterprise ${enterpriseId}: ${errorText}`);
+  226 | 
+  227 |       if (response.status() < 500 || attempt === ORDER_LIST_ATTEMPTS) break;
+  228 |       console.log(
+  229 |         `getOrders got ${response.status()} for ${enterpriseId}, retry ${attempt}/${ORDER_LIST_ATTEMPTS - 1}`,
+  230 |       );
+  231 |       await new Promise((resolve) => setTimeout(resolve, ORDER_LIST_RETRY_DELAY_MS * attempt));
+  232 |     }
+  233 | 
+  234 |     throw lastError;
+  235 |   };
+  236 | 
+  237 |   // On an enterprise holding unsynced #NSO- orders the endpoint stops paginating: it ignores `page`,
+  238 |   // returns the same rows every time and hands back MORE than `limit` of them, so "a short page means
+  239 |   // the end" never fires. Left unguarded that spins forever - one run reached page 1038 before the
+  240 |   // test timed out. Stop as soon as a page brings nothing new, and cap the walk regardless.
+  241 |   const allItems: OrderListItem[] = [];
+  242 |   const seen = new Set<string>();
+  243 | 
+  244 |   for (let page = 0; page < ORDER_LIST_MAX_PAGES; page++) {
+  245 |     const items = await fetchPage(page);
+  246 |     const fresh = items.filter((order) => !seen.has(order.id));
+  247 |     fresh.forEach((order) => seen.add(order.id));
+  248 |     allItems.push(...fresh);
+  249 | 
+  250 |     if (items.length < limit) break;
+  251 |     if (!fresh.length) {
+  252 |       console.log(`getOrders: ${enterpriseId} returned page ${page} identical to the previous one - stopping.`);
+  253 |       break;
+  254 |     }
+  255 |   }
+  256 | 
+  257 |   return allItems;
+  258 | }
+  259 | 
+  260 | // Freshly created orders land in the order list with a temporary NSO- prefix until F&O sync runs
+  261 | // and assigns a real ERP ID. While in NSO- state the UI hides the "View details" action, so any
+  262 | // test that needs to open an order it just created must wait for the prefix to clear.
+  263 | export async function waitForOpenOrder(
+  264 |   enterpriseId: string,
+  265 |   options: { timeoutMs?: number; intervalMs?: number; token?: string } = {},
+  266 | ): Promise<OrderListItem> {
+  267 |   const timeoutMs = options.timeoutMs ?? 90_000;
+  268 |   const intervalMs = options.intervalMs ?? 3_000;
+  269 |   const deadline = Date.now() + timeoutMs;
+  270 | 
+  271 |   while (Date.now() < deadline) {
+  272 |     const orders = await getOrders(enterpriseId, options.token);
+  273 |     const ready = orders.find((o) => !o.id.startsWith('NSO-') && !/cancelled|delivered|released/i.test(o.status || ''));
+  274 |     if (ready) return ready;
+  275 |     await new Promise((r) => setTimeout(r, intervalMs));
+  276 |   }
+  277 |   throw new Error(
+  278 |     `waitForOpenOrder: no non-NSO Open order appeared for enterprise ${enterpriseId} within ${timeoutMs}ms`,
+  279 |   );
+  280 | }
+  281 | 
+  282 | // The order list page does not read the list above: it reads /api/v2/ordering/orders/list, which the
+  283 | // backend answers from a cache and refreshes in the background on each call (stale-while-revalidate).
+  284 | // So the page can keep showing an order under its temporary NSO- id - with no "View details" - for
+  285 | // minutes after F&O numbered it and the v1 list above already reports the number. Poll that same
+  286 | // endpoint with the same query the page sends until it shows this order numbered: every poll also
+  287 | // drives the cache refresh, and once it answers with the number, so does the page's own request.
+  288 | export async function waitForOrderListToShowNumber(
+  289 |   enterpriseId: string,
+  290 |   reference: string,
+  291 |   options: { timeoutMs?: number; intervalMs?: number; token?: string } = {},
+  292 | ): Promise<{ id: string; reference: string; deliveryDate: string }> {
+  293 |   // F&O numbering alone routinely takes over two minutes on stage, and the cache trails it.
+  294 |   const timeoutMs = options.timeoutMs ?? 300_000;
+  295 |   const intervalMs = options.intervalMs ?? 5_000;
+  296 |   const deadline = Date.now() + timeoutMs;
+  297 | 
+  298 |   // The query the order list page sends when it opens: one year either side of today.
+  299 |   const today = moment.tz(APP_TIMEZONE);
+  300 |   const params = {
+  301 |     purpose: 'delivery,business',
+  302 |     startDate: today.clone().subtract(1, 'year').format('YYYY-MM-DD'),
+  303 |     endDate: today.clone().add(1, 'year').format('YYYY-MM-DD'),
+  304 |   };
+  305 | 
+  306 |   let lastSeen = 'not listed';
+  307 |   while (Date.now() < deadline) {
+  308 |     const response = await (
+  309 |       await api(options.token)
+  310 |     ).get(`${process.env.apiURL}/api/v2/ordering/orders/list`, {
+  311 |       params,
+  312 |       headers: { 'x-enterprise-id': enterpriseId },
+  313 |       timeout: 120_000,
+  314 |     });
+  315 |     if (!response.ok()) {
+> 316 |       throw new Error(
+      |             ^ Error: waitForOrderListToShowNumber: order list for enterprise ceea018e-2711-4003-bcef-ce5600f74c40 answered 403: {"id":"5bf78974-b37c-422f-8937-18bb684ad47d","message":"Forbidden resource","statusCode":403,"metadata":[{"defaultMessage":"Forbidden resource","translationCode":"backend.exceptions.common.unhandledHttpError","code":"UNHANDLED_HTTP_ERROR"}]}
+  317 |         `waitForOrderListToShowNumber: order list for enterprise ${enterpriseId} answered ${response.status()}: ${await response.text()}`,
+  318 |       );
+  319 |     }
+  320 | 
+  321 |     const items: { id: string; reference: string; deliveryDate: string }[] = (await response.json())?.items ?? [];
+  322 |     const order = items.find((item) => item.reference === reference);
+  323 |     if (order && !order.id.startsWith('NSO-')) return order;
+  324 |     lastSeen = order ? `listed as ${order.id}` : 'not listed';
+  325 | 
+  326 |     await new Promise((r) => setTimeout(r, intervalMs));
+  327 |   }
+  328 | 
+  329 |   throw new Error(
+  330 |     `waitForOrderListToShowNumber: the order list of enterprise ${enterpriseId} still had order "${reference}" ${lastSeen} after ${timeoutMs}ms`,
+  331 |   );
+  332 | }
+  333 | 
+  334 | // Same waiting game as waitForOpenOrder, but scoped to one delivery day. The planner's date-header
+  335 | // popover only offers an "Open" action for orders F&O has numbered, and a day can hold older orders it
+  336 | // never numbered (see the #NSO- note above), so a test that seeds N orders on a day has to wait for its
+  337 | // own N to carry real ids before it can assert on that day's popover.
+  338 | export async function waitForNumberedOrdersOnDate(
+  339 |   enterpriseId: string,
+  340 |   deliveryDate: string,
+  341 |   expectedCount: number,
+  342 |   // excludeIds: orders that were on the enterprise before the caller seeded, so only its own orders count.
+  343 |   options: { timeoutMs?: number; intervalMs?: number; token?: string; excludeIds?: Set<string> } = {},
+  344 | ): Promise<string[]> {
+  345 |   const timeoutMs = options.timeoutMs ?? 120_000;
+  346 |   const intervalMs = options.intervalMs ?? 5_000;
+  347 |   const deadline = Date.now() + timeoutMs;
+  348 |   let seen = 0;
+  349 | 
+  350 |   while (Date.now() < deadline) {
+  351 |     const orders = await getOrders(enterpriseId, options.token);
+  352 |     const numbered = orders.filter(
+  353 |       (o) => o.deliveryDate?.startsWith(deliveryDate) && !o.id.startsWith('NSO-') && !options.excludeIds?.has(o.id),
+  354 |     );
+  355 |     seen = numbered.length;
+  356 |     if (seen >= expectedCount) return numbered.map((o) => o.id);
+  357 |     await new Promise((r) => setTimeout(r, intervalMs));
+  358 |   }
+  359 | 
+  360 |   throw new Error(
+  361 |     `waitForNumberedOrdersOnDate: only ${seen} of ${expectedCount} orders on ${deliveryDate} got an F&O order number ` +
+  362 |       `within ${timeoutMs}ms for enterprise ${enterpriseId} - the rest are still #NSO-.`,
+  363 |   );
+  364 | }
+  365 | 
+  366 | export async function removeAllOrders(
+  367 |   enterpriseId: string,
+  368 |   token?: string,
+  369 | ): Promise<{ removed: string[]; failed: string[] }> {
+  370 |   const orders = await getOrders(enterpriseId, token);
+  371 |   const removed: string[] = [];
+  372 |   const failed: string[] = [];
+  373 | 
+  374 |   const removableOrders = orders.filter((o) => !o.id.startsWith('NSO-'));
+  375 |   const skippedNso = orders.length - removableOrders.length;
+  376 |   if (skippedNso > 0) {
+  377 |     console.log(`removeAllOrders: skipping ${skippedNso} orders with temporary NSO- IDs`);
+  378 |   }
+  379 | 
+  380 |   const enterprise = removableOrders.length > 0 ? await getEnterprise(enterpriseId, token) : null;
+  381 |   const parsed = enterprise ? parseErpCustomerKey(enterprise.erpCustomerKey) : null;
+  382 | 
+  383 |   const BATCH_SIZE = 5;
+  384 |   for (let i = 0; i < removableOrders.length; i += BATCH_SIZE) {
+  385 |     const batch = removableOrders.slice(i, i + BATCH_SIZE);
+  386 |     const results = await Promise.allSettled(
+  387 |       batch.map(async (order) => {
+  388 |         const documentId = order.id.replace(/^#/, '');
+  389 |         await callFoProcessRequest({
+  390 |           Request: {
+  391 |             Operation: 'DeleteOrder',
+  392 |             PARAMS: {
+  393 |               accountId: parsed!.accountId,
+  394 |               documentId,
+  395 |               documentType: 'ORDER',
+  396 |             },
+  397 |             WebsiteId: enterprise!.subsidiaryCode || parsed!.subsidiaryCode,
+  398 |           },
+  399 |         });
+  400 |         return order.id;
+  401 |       }),
+  402 |     );
+  403 | 
+  404 |     for (const result of results) {
+  405 |       if (result.status === 'fulfilled') {
+  406 |         removed.push(result.value);
+  407 |         console.log(`Removed order ${result.value}`);
+  408 |       } else {
+  409 |         const orderId = batch[results.indexOf(result)].id;
+  410 |         failed.push(orderId);
+  411 |         console.error(`Failed to remove order ${orderId}:`, result.reason?.message);
+  412 |       }
+  413 |     }
+  414 |   }
+  415 | 
+  416 |   console.log(
+```

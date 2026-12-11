@@ -1,0 +1,322 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner.spec.ts >> Planner >> TC:17364 - [Cancellation] Order deleted from Planner when removing qty (empty)
+- Location: playwright/specs/planner.spec.ts:626:7
+
+# Error details
+
+```
+TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.ant-modal:visible .ant-modal-content').filter({ hasText: /Order details/i }).first().getByRole('button', { name: /^Save$/i }).first()
+    - locator resolved to <button type="submit" class="ant-btn ant-btn-primary">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+      - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting 500ms
+    - waiting for element to be visible, enabled and stable
+  - element was detached from the DOM, retrying
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Scout" [ref=e21] [cursor=pointer]:
+        - link "Scout" [ref=e23]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e24] [cursor=pointer]:
+        - link "Organization" [ref=e26]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e27] [cursor=pointer]:
+        - link "Admin" [ref=e29]:
+          - /url: /apps/admin
+    - generic [ref=e30]:
+      - generic [ref=e31]: AGRICOLA SUAGO, S.L.
+      - generic [ref=e32] [cursor=pointer]:
+        - img "user" [ref=e33]:
+          - img [ref=e34]
+        - text: Superuser for autotests
+  - generic [ref=e36]:
+    - complementary [ref=e38]:
+      - menu [ref=e40]:
+        - menuitem "swap Side Effects" [ref=e41] [cursor=pointer]:
+          - img "swap" [ref=e42]:
+            - img [ref=e43]
+          - link "Side Effects" [ref=e46]:
+            - /url: /apps/protect/side-effects
+        - menuitem "Visit reports" [ref=e47] [cursor=pointer]:
+          - img [ref=e48]
+          - link "Visit reports" [ref=e54]:
+            - /url: /apps/protect/visit-reports
+        - menuitem "search Solution finder" [ref=e55] [cursor=pointer]:
+          - img "search" [ref=e56]:
+            - img [ref=e57]
+          - link "Solution finder" [ref=e60]:
+            - /url: /apps/protect/solution-finder
+      - generic [ref=e61] [cursor=pointer]:
+        - menu [ref=e62]:
+          - menuitem "Info center" [ref=e63]:
+            - img [ref=e65]
+            - link "Info center" [ref=e72]:
+              - /url: https://koppertone.productfruits.help/en
+              - generic [ref=e73]: Info center
+              - img [ref=e74]
+        - img "left" [ref=e77]:
+          - img [ref=e78]
+    - main [ref=e80]:
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - generic [ref=e85]: Beneficial
+            - button "Select product" [ref=e86] [cursor=pointer]:
+              - generic [ref=e87]: Select product
+          - generic [ref=e88]:
+            - generic [ref=e90]: Active ingredient
+            - button "Select product" [ref=e91] [cursor=pointer]:
+              - generic [ref=e92]: Select product
+        - generic [ref=e93]:
+          - generic "Side Effects" [ref=e97]
+          - generic [ref=e98]:
+            - generic [ref=e100]:
+              - img [ref=e103]
+              - generic [ref=e105]: Nothing has been selected yet
+              - generic [ref=e106]: Select one or more beneficials and active ingredients to show side effects.
+            - button "Digital Assistant" [ref=e108] [cursor=pointer]:
+              - img [ref=e109]
+              - generic [ref=e114]: Digital Assistant
+          - generic [ref=e117]: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  3280 | 
+  3281 |     if (!uncheckedRow) {
+  3282 |       throw new Error('product already checked');
+  3283 |     }
+  3284 | 
+  3285 |     await uncheckedRow.click();
+  3286 |     await page.waitForTimeout(500);
+  3287 | 
+  3288 |     await expect(planner.addProductModalAddButton).toBeEnabled({ timeout: 10000 });
+  3289 |     await planner.addProductModalAddButton.click();
+  3290 | 
+  3291 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  3292 | 
+  3293 |     await expect(planner.productRows).toHaveCount(initialRowCount + 1, { timeout: 10000 });
+  3294 |     await page.waitForTimeout(1000);
+  3295 |   },
+  3296 | 
+  3297 |   async setProductQuantity(page: Page, productName: string | null, quantity: number, inputIndex: number = 0) {
+  3298 |     const planner = plannerSelectors(page);
+  3299 | 
+  3300 |     const input = productName
+  3301 |       ? planner.orderableInputsByShortName(getShortProductName(productName)).nth(inputIndex)
+  3302 |       : planner.orderableInputs.nth(inputIndex);
+  3303 | 
+  3304 |     await expect(input).toBeVisible({ timeout: 30000 });
+  3305 |     await input.click();
+  3306 |     await input.fill(String(quantity));
+  3307 |     await page.keyboard.press('Tab');
+  3308 |     await page.waitForTimeout(2000);
+  3309 |   },
+  3310 | 
+  3311 |   async clickOrderButton(page: Page) {
+  3312 |     const planner = plannerSelectors(page);
+  3313 | 
+  3314 |     await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+  3315 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  3316 |     await planner.orderButton.click();
+  3317 | 
+  3318 |     const handled = await this.handleOrderReferencesMandatoryIfNeeded(page);
+  3319 |     if (handled) {
+  3320 |       await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+  3321 |       await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  3322 |       await planner.orderButton.click();
+  3323 |     }
+  3324 |   },
+  3325 | 
+  3326 |   async confirmOrdering(page: Page) {
+  3327 |     const planner = plannerSelectors(page);
+  3328 | 
+  3329 |     await this.clickOrderButton(page);
+  3330 | 
+  3331 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  3332 |     await planner.orderConfirmationModalConfirmButton.click();
+  3333 |   },
+  3334 | 
+  3335 |   async setQuantityAndOrder(page: Page, productName: string, quantity: number, inputIndex: number = 0) {
+  3336 |     await this.setProductQuantity(page, productName, quantity, inputIndex);
+  3337 |     await this.confirmOrdering(page);
+  3338 |   },
+  3339 | 
+  3340 |   async addProductAndOrder(page: Page, productName: string = 'Aphidius', quantity: number = 5) {
+  3341 |     await this.addProductFromPlanner(page, productName);
+  3342 |     await this.setProductQuantity(page, productName, quantity, 0);
+  3343 |     await this.confirmOrdering(page);
+  3344 |   },
+  3345 | 
+  3346 |   async fillReferenceInOrderDetailsModal(page: Page): Promise<boolean> {
+  3347 |     const planner = plannerSelectors(page);
+  3348 | 
+  3349 |     const refInput = planner.orderDetailsModalOrderReferenceInput;
+  3350 |     if (!(await refInput.isVisible({ timeout: 2000 }).catch(() => false))) {
+  3351 |       await planner.orderDetailsModalCloseIcon.click().catch(() => {});
+  3352 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3353 |       return false;
+  3354 |     }
+  3355 | 
+  3356 |     // The app disables the reference field while an order still carries its temporary #NSO- id, and
+  3357 |     // there it never becomes editable - fill() used to sit out its full 30s against it. Wait briefly
+  3358 |     // so a field disabled only while the modal renders is still filled, and skip one that stays so.
+  3359 |     const becameEditable = await expect(refInput)
+  3360 |       .toBeEditable({ timeout: 5000 })
+  3361 |       .then(() => true)
+  3362 |       .catch(() => false);
+  3363 |     if (!becameEditable) {
+  3364 |       await planner.orderDetailsModalCloseIcon.click().catch(() => {});
+  3365 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3366 |       return false;
+  3367 |     }
+  3368 | 
+  3369 |     const currentRef = (await refInput.inputValue()).trim();
+  3370 |     if (currentRef) {
+  3371 |       await planner.orderDetailsModalCloseIcon.click();
+  3372 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3373 |       return false;
+  3374 |     }
+  3375 | 
+  3376 |     await refInput.fill(`REF-${Date.now()}`);
+  3377 | 
+  3378 |     const saveEnabled = await planner.orderDetailsModalSaveButton.isEnabled({ timeout: 3000 }).catch(() => false);
+  3379 |     if (saveEnabled) {
+> 3380 |       await planner.orderDetailsModalSaveButton.click();
+       |                                                 ^ TimeoutError: locator.click: Timeout 30000ms exceeded.
+  3381 |       await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3382 |       return true;
+  3383 |     }
+  3384 | 
+  3385 |     await planner.orderDetailsModalCloseIcon.click();
+  3386 |     await expect(planner.orderDetailsModal).toBeHidden({ timeout: 10000 });
+  3387 |     return false;
+  3388 |   },
+  3389 | 
+  3390 |   async fillOrderReferencesForAllVisibleOrders(page: Page) {
+  3391 |     const planner = plannerSelectors(page);
+  3392 | 
+  3393 |     const headers = planner.dateHeadersWithOrderIndicator;
+  3394 |     const count = await headers.count();
+  3395 | 
+  3396 |     for (let i = 0; i < count; i++) {
+  3397 |       const header = headers.nth(i);
+  3398 |       if (!(await header.isVisible().catch(() => false))) continue;
+  3399 | 
+  3400 |       const cubeIcon = header.locator('svg[viewBox="0 0 48 48"]').first();
+  3401 |       if (!(await cubeIcon.isVisible().catch(() => false))) continue;
+  3402 | 
+  3403 |       await this.clickOrderCube(cubeIcon);
+  3404 | 
+  3405 |       await page.waitForTimeout(500);
+  3406 | 
+  3407 |       const modalVisible = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  3408 | 
+  3409 |       if (modalVisible) {
+  3410 |         await this.fillReferenceInOrderDetailsModal(page);
+  3411 |       } else {
+  3412 |         const popupVisible = await planner.dateHeaderPopup.isVisible({ timeout: 2000 }).catch(() => false);
+  3413 |         if (popupVisible) {
+  3414 |           const openButtons = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i });
+  3415 |           const btnCount = await openButtons.count();
+  3416 | 
+  3417 |           for (let j = 0; j < btnCount; j++) {
+  3418 |             if (j > 0) {
+  3419 |               await this.clickOrderCube(cubeIcon);
+  3420 |               await expect(planner.dateHeaderPopup)
+  3421 |                 .toBeVisible({ timeout: 5000 })
+  3422 |                 .catch(() => {});
+  3423 |             }
+  3424 | 
+  3425 |             const currentUrl = page.url();
+  3426 |             // A day with several orders renders a popup taller than the viewport, and its lower rows
+  3427 |             // cannot be scrolled into view because the popup is absolutely positioned - a real click
+  3428 |             // then fails outright, so fall back to dispatching the event. Re-opening the popup does not
+  3429 |             // always bring the same rows back (orders F&O never numbered render no Open action at all),
+  3430 |             // so a row that is no longer there is skipped rather than waited out - this loop is here to
+  3431 |             // clear a mandatory-reference block, not to assert anything.
+  3432 |             const openButton = openButtons.nth(j);
+  3433 |             if (!(await openButton.isVisible({ timeout: 2000 }).catch(() => false))) continue;
+  3434 |             await openButton.scrollIntoViewIfNeeded().catch(() => {});
+  3435 |             await openButton.click({ force: true, timeout: 5000 }).catch(async () => {
+  3436 |               await openButton.dispatchEvent('click', {}, { timeout: 5000 }).catch(() => {});
+  3437 |             });
+  3438 |             await page.waitForTimeout(500);
+  3439 | 
+  3440 |             if (page.url() !== currentUrl) {
+  3441 |               await page.goto(currentUrl, { waitUntil: 'domcontentloaded' });
+  3442 |               await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  3443 |               break;
+  3444 |             }
+  3445 | 
+  3446 |             const modalAppeared = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  3447 |             if (modalAppeared) {
+  3448 |               await this.fillReferenceInOrderDetailsModal(page);
+  3449 |             }
+  3450 |           }
+  3451 | 
+  3452 |           await page.keyboard.press('Escape').catch(() => {});
+  3453 |         }
+  3454 |       }
+  3455 | 
+  3456 |       await page.waitForTimeout(300);
+  3457 |     }
+  3458 |   },
+  3459 | 
+  3460 |   async handleOrderReferencesMandatoryIfNeeded(page: Page): Promise<boolean> {
+  3461 |     const planner = plannerSelectors(page);
+  3462 | 
+  3463 |     const isVisible = await planner.orderReferencesMandatoryModal.isVisible({ timeout: 3000 }).catch(() => false);
+  3464 |     if (!isVisible) return false;
+  3465 | 
+  3466 |     await planner.orderReferencesMandatoryModalCloseButton.click();
+  3467 |     await expect(planner.orderReferencesMandatoryModal).toBeHidden({ timeout: 10000 });
+  3468 | 
+  3469 |     await this.fillOrderReferencesForAllVisibleOrders(page);
+  3470 | 
+  3471 |     return true;
+  3472 |   },
+  3473 | 
+  3474 |   async getOrderBoxStateColor(page: Page, dateKey: string): Promise<string | null> {
+  3475 |     const dateHeader = page.locator(`[data-testid="date-header:${dateKey}"]`).first();
+  3476 |     const headerVisible = await dateHeader.isVisible().catch(() => false);
+  3477 |     if (!headerVisible) return null;
+  3478 | 
+  3479 |     const svg = dateHeader.locator('svg[viewBox="0 0 48 48"]').first();
+  3480 |     const svgVisible = await svg.isVisible().catch(() => false);
+```

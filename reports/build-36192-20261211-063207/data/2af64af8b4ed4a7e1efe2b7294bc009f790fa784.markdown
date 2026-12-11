@@ -1,0 +1,244 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:12966 - [Order confirmation] Check 'Order confirmation' modal after order editing
+- Location: playwright/specs/planner_2.spec.ts:524:7
+
+# Error details
+
+```
+Error: expect(locator).toBeHidden() failed
+
+Locator:  locator('.ant-modal-content').filter({ has: getByText(/^Congratulations!$/i) }).first()
+Expected: hidden
+Received: visible
+Timeout:  30000ms
+
+Call log:
+  - Expect "toBeHidden" with timeout 30000ms
+  - waiting for locator('.ant-modal-content').filter({ has: getByText(/^Congratulations!$/i) }).first()
+    64 × locator resolved to <div class="ant-modal-content">…</div>
+       - unexpected value "visible"
+
+```
+
+```yaml
+- text: Congratulations!
+- button:
+  - img
+- text: We celebrate your first order in Koppert One Planner with some digital confetti. Happy to have you on board.
+- separator
+- button "Close"
+```
+
+# Test source
+
+```ts
+  1880 |         )
+  1881 |         .first();
+  1882 |     }
+  1883 | 
+  1884 |     await expect(input, `Could not find an orderable qty input for dateKey="${dateKey}"`).toBeVisible({
+  1885 |       timeout: 20000,
+  1886 |     });
+  1887 | 
+  1888 |     await input.click({ force: true });
+  1889 |     await input.fill('');
+  1890 |     await input.type(String(qty), { delay: 20 }).catch(async () => {
+  1891 |       await input.fill(String(qty));
+  1892 |     });
+  1893 | 
+  1894 |     await page.keyboard.press('Tab').catch(() => {});
+  1895 |     await page.waitForTimeout(300);
+  1896 |   },
+  1897 | 
+  1898 |   async confirmOrderIfModalAppears(page: Page) {
+  1899 |     await this.acceptOrderingTermsModalIfVisible(page);
+  1900 | 
+  1901 |     const handled = await this.handleOrderReferencesMandatoryIfNeeded(page);
+  1902 |     if (handled) {
+  1903 |       const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  1904 |       if (await orderBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+  1905 |         await orderBtn.click({ force: true });
+  1906 |         await page.waitForTimeout(500);
+  1907 |       }
+  1908 |     }
+  1909 | 
+  1910 |     const deletingQtysModal = page
+  1911 |       .locator('[role="dialog"], .ant-modal:visible')
+  1912 |       .filter({ hasText: /Deleting quantities/i })
+  1913 |       .first();
+  1914 | 
+  1915 |     const isDeletingModalVisible = await deletingQtysModal.isVisible().catch(() => false);
+  1916 | 
+  1917 |     if (isDeletingModalVisible) {
+  1918 |       const confirmBtn = deletingQtysModal.getByRole('button', { name: /^Confirm$/i }).first();
+  1919 |       await expect(confirmBtn).toBeVisible({ timeout: 10000 });
+  1920 |       // No force: the modal zooms in, and a forced click taken mid-animation lands outside it on the mask,
+  1921 |       // which closes the modal without submitting. A normal click waits for the button to stop moving.
+  1922 |       await confirmBtn.click();
+  1923 |       await expect(deletingQtysModal).toBeHidden({ timeout: 45000 });
+  1924 |       await page.waitForTimeout(500);
+  1925 |     }
+  1926 | 
+  1927 |     const confirmModal = page
+  1928 |       .locator('[role="dialog"], .ant-modal:visible')
+  1929 |       .filter({ hasText: /Order confirmation|Confirm order|Order confirmation popup/i })
+  1930 |       .first();
+  1931 | 
+  1932 |     const isModalVisible = await confirmModal.isVisible().catch(() => false);
+  1933 | 
+  1934 |     if (isModalVisible) {
+  1935 |       const confirmBtn = confirmModal.getByRole('button', { name: /^Confirm$/i }).first();
+  1936 | 
+  1937 |       await expect(confirmBtn).toBeVisible({ timeout: 10000 });
+  1938 | 
+  1939 |       // No force - see the Deleting quantities confirm above.
+  1940 |       await confirmBtn.click();
+  1941 | 
+  1942 |       await expect(confirmModal).toBeHidden({ timeout: 45000 });
+  1943 | 
+  1944 |       await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  1945 |     }
+  1946 | 
+  1947 |     await page.waitForLoadState('domcontentloaded').catch(() => {});
+  1948 |     await page.waitForTimeout(1500);
+  1949 |   },
+  1950 | 
+  1951 |   async closeFirstOrderCongratulationsModalIfVisible(page: Page) {
+  1952 |     const modal = page
+  1953 |       .locator('.ant-modal-content')
+  1954 |       .filter({ has: page.getByText(/^Congratulations!$/i) })
+  1955 |       .first();
+  1956 | 
+  1957 |     const appeared = await modal.isVisible().catch(() => false);
+  1958 |     if (!appeared) return;
+  1959 | 
+  1960 |     // The modal can also go away on its own between the check above and the click (nightly 35954, 14341: it was
+  1961 |     // gone a second later, with no Close button left to find). Gone is what this helper is after, so accept that.
+  1962 |     const closeBtn = modal.getByRole('button', { name: /^Close$/i }).first();
+  1963 |     await expect
+  1964 |       .poll(async () => (await closeBtn.isVisible()) || !(await modal.isVisible()), { timeout: 15000 })
+  1965 |       .toBe(true);
+  1966 |     if (!(await modal.isVisible())) return;
+  1967 |     // Same race once more: the checks below still require the modal to end up hidden.
+  1968 |     await closeBtn.click({ force: true, timeout: 5000 }).catch(() => {});
+  1969 |     await page.waitForTimeout(2000);
+  1970 | 
+  1971 |     const stillVisible = await modal.isVisible().catch(() => false);
+  1972 |     if (!stillVisible) return;
+  1973 | 
+  1974 |     const changesDiscardedModal = page.locator('.ant-modal-content').filter({ hasText: 'Your changes were discarded' });
+  1975 |     const changesDiscardedVisible = await changesDiscardedModal.isVisible().catch(() => false);
+  1976 |     if (changesDiscardedVisible) {
+  1977 |       return;
+  1978 |     }
+  1979 | 
+> 1980 |     await expect(modal).toBeHidden({ timeout: 30000 });
+       |                         ^ Error: expect(locator).toBeHidden() failed
+  1981 |   },
+  1982 | 
+  1983 |   async refreshAndWaitForOrderDetails(page: Page) {
+  1984 |     const ordersSel = ordersSelectors(page);
+  1985 |     await page.reload({ waitUntil: 'domcontentloaded' });
+  1986 |     await expect(ordersSel.orderDetailsPageTitle.or(ordersSel.orderDetailsHeading)).toBeVisible({ timeout: 60000 });
+  1987 |   },
+  1988 | 
+  1989 |   async openShippingMethodDropdownAndReadOptions(page: Page): Promise<string[]> {
+  1990 |     const ordersSel = ordersSelectors(page);
+  1991 | 
+  1992 |     await expect(ordersSel.shippingMethodDropdown).toBeVisible({ timeout: 20000 });
+  1993 |     await ordersSel.shippingMethodDropdown.click({ force: true });
+  1994 | 
+  1995 |     await expect(ordersSel.shippingMethodOptionContents.first()).toBeVisible({ timeout: 15000 });
+  1996 | 
+  1997 |     const texts = (await ordersSel.shippingMethodOptionContents.allTextContents())
+  1998 |       .map((t) => (t || '').replace(/\s+/g, ' ').trim())
+  1999 |       .filter(Boolean);
+  2000 | 
+  2001 |     await page.keyboard.press('Escape').catch(() => {});
+  2002 |     return texts;
+  2003 |   },
+  2004 | 
+  2005 |   async getAnyFilledPlannerQtyInput(page: Page): Promise<{ input: any; originalValue: string }> {
+  2006 |     const inputs = page.locator(
+  2007 |       'input[inputmode="numeric"], input[type="number"], input[type="text"][inputmode="numeric"]',
+  2008 |     );
+  2009 |     await expect(inputs.first()).toBeVisible({ timeout: 30000 });
+  2010 | 
+  2011 |     const idx = await inputs.evaluateAll((els) => {
+  2012 |       const i = els.findIndex((el) => {
+  2013 |         const inp = el as HTMLInputElement;
+  2014 |         const disabled = inp.disabled || inp.getAttribute('disabled') !== null;
+  2015 |         if (disabled) return false;
+  2016 |         const v = (inp.value ?? inp.getAttribute('value') ?? '').trim();
+  2017 |         return v.length > 0;
+  2018 |       });
+  2019 |       return i >= 0 ? i : 0;
+  2020 |     });
+  2021 | 
+  2022 |     const input = inputs.nth(idx);
+  2023 |     const originalValue = (await input.inputValue().catch(() => '')) || '';
+  2024 |     return { input, originalValue };
+  2025 |   },
+  2026 | 
+  2027 |   async expectOrderAndDiscardButtonsVisible(page: Page) {
+  2028 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2029 |     const discardBtn = page
+  2030 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2031 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2032 | 
+  2033 |     await expect(orderBtn).toBeVisible({ timeout: 30000 });
+  2034 |     await expect(discardBtn).toBeVisible({ timeout: 15000 });
+  2035 |   },
+  2036 | 
+  2037 |   async areOrderAndDiscardButtonsVisible(page: Page): Promise<boolean> {
+  2038 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2039 |     const discardBtn = page
+  2040 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2041 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2042 | 
+  2043 |     const orderVisible = await orderBtn.isVisible().catch(() => false);
+  2044 |     const discardVisible = await discardBtn.isVisible().catch(() => false);
+  2045 | 
+  2046 |     return orderVisible && discardVisible;
+  2047 |   },
+  2048 | 
+  2049 |   async expectOrderAndDiscardButtonsHidden(page: Page) {
+  2050 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2051 |     const discardBtn = page
+  2052 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2053 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2054 | 
+  2055 |     await expect(orderBtn).toBeHidden({ timeout: 45000 });
+  2056 |     await expect(discardBtn).toBeHidden({ timeout: 45000 });
+  2057 |   },
+  2058 | 
+  2059 |   async discardChangesViaLeaveGuard(page: Page) {
+  2060 |     const discardBtn = page
+  2061 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2062 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2063 | 
+  2064 |     await discardBtn.click({ force: true });
+  2065 | 
+  2066 |     const leaveGuard = page.locator('[role="dialog"]').filter({ hasText: /Are you sure\?/i });
+  2067 |     const discard = leaveGuard.getByRole('button', { name: /^Discard$/i }).first();
+  2068 | 
+  2069 |     await expect(leaveGuard).toBeVisible({ timeout: 15000 });
+  2070 |     await expect(discard).toBeVisible({ timeout: 15000 });
+  2071 |     await discard.click();
+  2072 |     await expect(leaveGuard).toBeHidden({ timeout: 30000 });
+  2073 | 
+  2074 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  2075 |   },
+  2076 | 
+  2077 |   async triggerDeletingQuantitiesModalByOrdering(page: Page) {
+  2078 |     await this.clickOrderButton(page);
+  2079 | 
+  2080 |     const modal = page
+```

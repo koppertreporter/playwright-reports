@@ -1,0 +1,239 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:13489 - [Search + mode ON/OFF] Check the 'Nothing matches your search input' message
+- Location: playwright/specs/planner_2.spec.ts:2314:7
+
+# Error details
+
+```
+Error: expect(locator).toBeEnabled() failed
+
+Locator:  locator('.ant-modal:visible').getByRole('button', { name: /^Add$/i }).first().or(locator('[role="dialog"]:visible').getByRole('button', { name: /^Add$/i }).first())
+Expected: enabled
+Received: disabled
+Timeout:  10000ms
+
+Call log:
+  - Expect "toBeEnabled" with timeout 10000ms
+  - waiting for locator('.ant-modal:visible').getByRole('button', { name: /^Add$/i }).first().or(locator('[role="dialog"]:visible').getByRole('button', { name: /^Add$/i }).first())
+    23 × locator resolved to <button disabled type="submit" class="ant-btn ant-btn-primary">…</button>
+       - unexpected value "disabled"
+
+```
+
+```yaml
+- button "Add" [disabled]
+```
+
+# Test source
+
+```ts
+  2250 |           );
+  2251 | 
+  2252 |           if (headerDate < today) {
+  2253 |             pastDateHeader = header;
+  2254 |             break;
+  2255 |           }
+  2256 |         }
+  2257 |       }
+  2258 |     }
+  2259 | 
+  2260 |     if (!pastDateHeader) {
+  2261 |       test.skip(true, 'No orders with past deadlines found. All orders are in the future.');
+  2262 |       return;
+  2263 |     }
+  2264 | 
+  2265 |     // Click the cube icon in the past date header to open the popover with order list
+  2266 |     const cubeIcon = pastDateHeader.locator('svg[viewBox="0 0 48 48"]');
+  2267 |     await cubeIcon.click();
+  2268 | 
+  2269 |     // Wait for popover animation
+  2270 |     await page.waitForTimeout(1500);
+  2271 | 
+  2272 |     // Look for the popover by finding the distinctive text it contains
+  2273 |     const popoverText = page.getByText('There are multiple orders on this day');
+  2274 |     const popoverVisible = await popoverText.isVisible({ timeout: 5000 }).catch(() => false);
+  2275 | 
+  2276 |     if (!popoverVisible) {
+  2277 |       test.skip(true, 'Popover with orders did not appear when clicking order indicator');
+  2278 |       return;
+  2279 |     }
+  2280 | 
+  2281 |     // Look for "Open" buttons within or near the popover
+  2282 |     const openButtons = page.getByRole('button', { name: /^Open$/i });
+  2283 |     const openButtonCount = await openButtons.count();
+  2284 | 
+  2285 |     if (openButtonCount === 0) {
+  2286 |       test.skip(true, 'No Open buttons found in popover');
+  2287 |       return;
+  2288 |     }
+  2289 | 
+  2290 |     // Click the first "Open" button to navigate to the order details page
+  2291 |     await openButtons.first().click();
+  2292 | 
+  2293 |     // Wait for navigation to the order details page
+  2294 |     await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+  2295 | 
+  2296 |     // Wait for the page to fully render
+  2297 |     await page.waitForTimeout(2000);
+  2298 | 
+  2299 |     // Verify we're on the order details page - check for the Edit button
+  2300 |     const editButton = page.getByRole('button', { name: /edit/i });
+  2301 |     const editButtonVisible = await editButton.isVisible({ timeout: 10000 }).catch(() => false);
+  2302 | 
+  2303 |     if (!editButtonVisible) {
+  2304 |       test.skip(true, 'Order details page did not load properly or Edit button not found');
+  2305 |       return;
+  2306 |     }
+  2307 | 
+  2308 |     // Verify the Edit button is disabled for past orders (order note cannot be edited)
+  2309 |     const isEditButtonDisabled = await editButton.isDisabled();
+  2310 | 
+  2311 |     expect(isEditButtonDisabled, 'Expected Edit button to be disabled for orders with passed deadlines').toBe(true);
+  2312 |   });
+  2313 | 
+  2314 |   test(`TC:13489 - [Search + mode ON/OFF] Check the 'Nothing matches your search input' message`, async ({ page }) => {
+  2315 |     const ENTERPRISE_ID = 'a02dff0b-e1e9-4107-b2a8-6c0ef17a9c08';
+  2316 | 
+  2317 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_ID);
+  2318 |     userIdsToDelete.push(user.userId);
+  2319 | 
+  2320 |     await page.goto(urls.orderPlanner);
+  2321 | 
+  2322 |     await plannerPage.switchOrderMode(page, true);
+  2323 | 
+  2324 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2325 | 
+  2326 |     await plannerPage.openAddProductModal(page);
+  2327 | 
+  2328 |     const productCheckboxes = planner.addProductModalCheckboxes;
+  2329 |     await expect(productCheckboxes.first()).toBeVisible({ timeout: 10000 });
+  2330 | 
+  2331 |     let uncheckedCheckbox = null;
+  2332 |     const checkboxCount = await productCheckboxes.count();
+  2333 | 
+  2334 |     for (let i = 0; i < checkboxCount; i++) {
+  2335 |       const checkbox = productCheckboxes.nth(i);
+  2336 |       const isChecked = await checkbox.isChecked();
+  2337 |       if (!isChecked) {
+  2338 |         uncheckedCheckbox = checkbox;
+  2339 |         break;
+  2340 |       }
+  2341 |     }
+  2342 | 
+  2343 |     if (uncheckedCheckbox) {
+  2344 |       await uncheckedCheckbox.click({ force: true });
+  2345 |     } else {
+  2346 |       const firstCheckbox = productCheckboxes.first();
+  2347 |       await firstCheckbox.click({ force: true });
+  2348 |     }
+  2349 | 
+> 2350 |     await expect(planner.addProductModalAddButton).toBeEnabled({ timeout: 10000 });
+       |                                                    ^ Error: expect(locator).toBeEnabled() failed
+  2351 |     await planner.addProductModalAddButton.click();
+  2352 | 
+  2353 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  2354 | 
+  2355 |     const productRows = planner.productRows;
+  2356 |     await expect(productRows.first()).toBeVisible({ timeout: 10000 });
+  2357 | 
+  2358 |     const addedProductText = await productRows.first().textContent();
+  2359 |     const productNameMatch = addedProductText?.match(/^[^\n]+/);
+  2360 |     const addedProductName = productNameMatch ? productNameMatch[0].trim() : '';
+  2361 | 
+  2362 |     await planner.productsSearchInput.fill(addedProductName);
+  2363 | 
+  2364 |     await expect(productRows.first()).toBeVisible({ timeout: 10000 });
+  2365 | 
+  2366 |     await planner.productsSearchInput.fill('NonExistentProduct12345XYZ');
+  2367 |     await page.waitForTimeout(500);
+  2368 | 
+  2369 |     await expect(planner.nothingMatchesMessage).toBeVisible({ timeout: 10000 });
+  2370 | 
+  2371 |     await plannerPage.switchOrderMode(page, false, { acceptTermsIfModal: false, assertFinalState: true });
+  2372 | 
+  2373 |     const nothingMatchesStillVisible = await planner.nothingMatchesMessage.isVisible().catch(() => false);
+  2374 |     expect(
+  2375 |       nothingMatchesStillVisible,
+  2376 |       'Expected "Nothing matches your search input" to still be displayed after switching to mode OFF',
+  2377 |     ).toBeTruthy();
+  2378 | 
+  2379 |     await planner.productsSearchInput.fill('');
+  2380 |     await page.waitForTimeout(500);
+  2381 | 
+  2382 |     const productVisibleAfterReselect = await productRows
+  2383 |       .first()
+  2384 |       .isVisible({ timeout: 10000 })
+  2385 |       .catch(() => false);
+  2386 | 
+  2387 |     expect(
+  2388 |       productVisibleAfterReselect,
+  2389 |       'Expected product from search to be displayed after re-selecting location',
+  2390 |     ).toBeTruthy();
+  2391 |   });
+  2392 | 
+  2393 |   test(`TC:14137 - [Leave guard + Location drop-down] Check leave guard when unselecting the First Location + unsaved data`, async ({
+  2394 |     page,
+  2395 |   }) => {
+  2396 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  2397 |     userIdsToDelete.push(user.userId);
+  2398 |     await cleanupOrdersIfNeeded();
+  2399 | 
+  2400 |     await page.goto(urls.orderPlanner);
+  2401 | 
+  2402 |     await plannerPage.switchOrderMode(page, true);
+  2403 |     // ensureMatrixHasProducts may seed a product whose lead time makes every visible date readonly.
+  2404 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  2405 | 
+  2406 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2407 | 
+  2408 |     await plannerPage.openLocationsDropdown(page);
+  2409 | 
+  2410 |     const allLocationOptions = planner.locationsOptionsExcludingSelectAll;
+  2411 |     const locationTexts = await allLocationOptions.allTextContents();
+  2412 |     const cleanedLocationNames = locationTexts
+  2413 |       .map((text) => text.replace(/✓/g, '').trim())
+  2414 |       .filter((name) => name && !name.toLowerCase().includes('select all'));
+  2415 | 
+  2416 |     expect(cleanedLocationNames.length, 'Expected at least one location for this enterprise').toBeGreaterThan(0);
+  2417 | 
+  2418 |     const firstLocationName = cleanedLocationNames[0];
+  2419 | 
+  2420 |     const firstLocationCheckbox = planner.locationOptionByName(firstLocationName);
+  2421 |     await expect(firstLocationCheckbox).toBeVisible({ timeout: 10000 });
+  2422 | 
+  2423 |     const isChecked = await isSelectOptionChecked(firstLocationCheckbox);
+  2424 |     expect(isChecked, 'Expected first location to be selected by default').toBeTruthy();
+  2425 | 
+  2426 |     await page.keyboard.press('Escape');
+  2427 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  2428 | 
+  2429 |     // A cell's data-testid carries no location, so with all locations shown it also matches the same product and
+  2430 |     // date in another location - look inside the first location's block. Not by position either: after the leave
+  2431 |     // guard's Cancel the planner re-renders and nth(i) can land on another, empty cell (nightly 36076).
+  2432 |     const firstLocationBlock = plannerPage.locationBlock(page, firstLocationName);
+  2433 |     const allInputs = firstLocationBlock.locator('input[data-testid^="orderable-cell:"]');
+  2434 |     const inputCount = await allInputs.count();
+  2435 |     let firstInputTestId = '';
+  2436 | 
+  2437 |     for (let i = 0; i < inputCount; i++) {
+  2438 |       const input = allInputs.nth(i);
+  2439 |       const isReadonly = await input.getAttribute('readonly');
+  2440 |       if (isReadonly !== null) continue;
+  2441 | 
+  2442 |       const isEditable = await input.isEditable().catch(() => false);
+  2443 |       if (!isEditable) continue;
+  2444 | 
+  2445 |       const currentVal = (await input.inputValue()).trim();
+  2446 |       if (currentVal !== '' && currentVal !== '0') continue;
+  2447 | 
+  2448 |       firstInputTestId = (await input.getAttribute('data-testid')) || '';
+  2449 |       if (firstInputTestId) break;
+  2450 |     }
+```
