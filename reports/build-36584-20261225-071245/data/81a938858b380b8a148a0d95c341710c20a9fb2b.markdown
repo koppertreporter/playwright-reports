@@ -1,0 +1,272 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_3.spec.ts >> Planner - Product Availability >> TC:16294 - Check the "View details" link redirection for a simple order
+- Location: playwright/specs/planner_3.spec.ts:1295:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('button').filter({ hasText: 'Edit' })
+Expected: visible
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 10000ms
+  - waiting for locator('button').filter({ hasText: 'Edit' })
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudexZtVdBs
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - link:
+    - /url: /apps/order/order-list
+    - img
+  - heading "Order details" [level=2]
+  - separator
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  1254 |       planner.shippingMethodSelectedValue,
+  1255 |       `The order must still show the method it carries ("${testShippingMethod}") after it was deactivated`,
+  1256 |     ).toHaveText(new RegExp(escapeRegExp(testShippingMethod), 'i'), { timeout: 15000 });
+  1257 | 
+  1258 |     await planner.shippingMethodSelect.click();
+  1259 |     await expect(planner.shippingMethodDropdownPanel).toBeVisible({ timeout: 30000 });
+  1260 | 
+  1261 |     const allOptions = await planner.shippingMethodOptions.allTextContents();
+  1262 |     console.log(`Available shipping methods in dropdown after deactivation: ${JSON.stringify(allOptions)}`);
+  1263 | 
+  1264 |     const foundInactiveMethod = allOptions.some((option) => option.includes(testShippingMethod));
+  1265 |     console.log(`Deactivated method "${testShippingMethod}" found in dropdown: ${foundInactiveMethod}`);
+  1266 | 
+  1267 |     // TC:16806: Inactive shipping methods assigned by F&O SHOULD be visible in the dropdown
+  1268 |     // This validates the expected behavior per the test case requirements
+  1269 |     expect(foundInactiveMethod).toBe(true);
+  1270 | 
+  1271 |     await page.keyboard.press('Escape');
+  1272 |     await expect(planner.shippingMethodDropdownPanel).not.toBeVisible();
+  1273 |     await planner.orderDetailsModalCloseIcon.click();
+  1274 |     await expect(planner.orderDetailsModal).not.toBeVisible();
+  1275 | 
+  1276 |     await login({ page, acceptCookies: false });
+  1277 |     await page.goto(urls.shippingMethods);
+  1278 |     await expect(shippingMethods.table).toBeVisible({ timeout: 10000 });
+  1279 | 
+  1280 |     const restoreRow = shippingMethods.getRowByName(testShippingMethod);
+  1281 |     const restoreActiveToggle = shippingMethods.getActiveToggleInRow(restoreRow);
+  1282 |     const currentRestoreActive = (await restoreActiveToggle.getAttribute('aria-checked')) === 'true';
+  1283 | 
+  1284 |     if (currentRestoreActive !== initialActiveState) {
+  1285 |       await restoreActiveToggle.scrollIntoViewIfNeeded();
+  1286 |       await restoreActiveToggle.click();
+  1287 |       await page.waitForTimeout(2000);
+  1288 |     }
+  1289 | 
+  1290 |     await setEnterpriseShippingMethodSelected(page, testShippingMethod, initialSelectedState);
+  1291 | 
+  1292 |     console.log(`Restored ${testShippingMethod} to initial state: ${initialActiveState}`);
+  1293 |   });
+  1294 | 
+  1295 |   test(`TC:16294 - Check the "View details" link redirection for a simple order`, async ({ page }) => {
+  1296 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1297 |     userIdsToDelete.push(user.userId);
+  1298 |     // The seed below lands on a day the deleted orders may share; while the stale cache still serves them,
+  1299 |     // the day's popup lists them too and "Open" can lead to an order that no longer exists.
+  1300 |     await cleanupOrdersAndWaitForCache(page);
+  1301 | 
+  1302 |     // Self-seed a still-editable saved order via API before navigating. A UI order placement destabilizes
+  1303 |     // the subsequent order-details deep-link for a fresh user (it bounces to Home); an API seed does not.
+  1304 |     // createEditableOrderOnAdvertisedDate lands on a before-deadline advertised date so Edit renders active.
+  1305 |     const seeded = await plannerPage.seedEditableReadViewOrder(page, ENTERPRISE_WITH_DATA_ID);
+  1306 | 
+  1307 |     // Prime onboarding + pin the enterprise selector so the fresh user is not routed off the planner,
+  1308 |     // then load it resiliently.
+  1309 |     await plannerPage.primeFreshUserForPlanner(page);
+  1310 |     await setEnterpriseSelectorInLocalStorage(page, ENTERPRISE_WITH_DATA_ID);
+  1311 |     await plannerPage.gotoPlannerStable(page);
+  1312 |     await plannerPage.switchOrderMode(page, true);
+  1313 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1314 | 
+  1315 |     // Per TC step 2 the icon must be a FUTURE order, and it has to be an order this test can open.
+  1316 |     // The enterprise carries older orders F&O never numbered (#NSO-...), whose popover rows offer no
+  1317 |     // "Open" action, so target the day the seed landed on - it is future-dated by construction - rather
+  1318 |     // than the first indicator on screen. data-testid format is `date-header:DD-MM`.
+  1319 |     const seededDateKey = `${seeded.deliveryDate.substring(8, 10)}-${seeded.deliveryDate.substring(5, 7)}`;
+  1320 |     const firstHeaderWithOrder = planner.dateHeaderByKey(seededDateKey);
+  1321 | 
+  1322 |     await expect(
+  1323 |       firstHeaderWithOrder,
+  1324 |       `Expected a planner column for the seeded delivery date ${seededDateKey}`,
+  1325 |     ).toBeVisible({ timeout: 30000 });
+  1326 | 
+  1327 |     await firstHeaderWithOrder.scrollIntoViewIfNeeded();
+  1328 |     const greenIcon = firstHeaderWithOrder.locator('svg').first();
+  1329 |     await expect(greenIcon).toBeVisible({ timeout: 5000 });
+  1330 |     await greenIcon.click();
+  1331 | 
+  1332 |     const popupVisible = await planner.dateHeaderPopup.isVisible({ timeout: 5000 }).catch(() => false);
+  1333 |     const modalVisible = await planner.orderDetailsModal.isVisible({ timeout: 5000 }).catch(() => false);
+  1334 | 
+  1335 |     if (popupVisible) {
+  1336 |       const openButtons = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i });
+  1337 |       // The popup's rows render after the popup itself; wait for an Open action instead of counting at once.
+  1338 |       await expect(openButtons.first(), 'The day popup must offer an Open action').toBeVisible({ timeout: 10000 });
+  1339 | 
+  1340 |       await openButtons.first().click();
+  1341 |       await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 10000 });
+  1342 |     } else if (modalVisible) {
+  1343 |       const viewDetailsLink = planner.orderDetailsModalViewDetailsLink;
+  1344 |       await expect(viewDetailsLink).toBeVisible({ timeout: 5000 });
+  1345 |       await viewDetailsLink.click();
+  1346 |       await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 10000 });
+  1347 |     } else {
+  1348 |       throw new Error('Neither popup nor modal appeared after clicking date header');
+  1349 |     }
+  1350 | 
+  1351 |     const orderDetailsUrl = page.url();
+  1352 |     await plannerPage.ensureOrderDetailsSettled(page, orderDetailsUrl);
+  1353 | 
+> 1354 |     await expect(orders.editButton).toBeVisible({ timeout: 10000 });
+       |                                     ^ Error: expect(locator).toBeVisible() failed
+  1355 |     const isEditButtonDisabled = await orders.editButtonDisabled.isVisible().catch(() => false);
+  1356 |     expect(isEditButtonDisabled).toBe(false);
+  1357 | 
+  1358 |     await page.goto(`${urls.planner}${deadlineSimulationQuery(120, { includeDay: false })}`);
+  1359 |     await plannerPage.switchOrderMode(page, true);
+  1360 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1361 | 
+  1362 |     await expect(
+  1363 |       planner.dateHeaderByKey(seededDateKey),
+  1364 |       `Expected the seeded delivery date ${seededDateKey} to still be on screen with the deadline timer running`,
+  1365 |     ).toBeVisible({ timeout: 30000 });
+  1366 | 
+  1367 |     await plannerPage.clickOnOrderGreenBoxInPlanner(page, seededDateKey);
+  1368 | 
+  1369 |     const orderPageVisible = await orders.orderDetailsPageTitle.isVisible({ timeout: 2000 }).catch(() => false);
+  1370 |     const modalVisible2 = await planner.orderDetailsModal.isVisible({ timeout: 2000 }).catch(() => false);
+  1371 | 
+  1372 |     if (modalVisible2) {
+  1373 |       const viewDetailsLink2 = planner.orderDetailsModalViewDetailsLink;
+  1374 |       await expect(viewDetailsLink2).toBeVisible({ timeout: 5000 });
+  1375 |       await viewDetailsLink2.click();
+  1376 |       await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 10000 });
+  1377 |     } else if (orderPageVisible) {
+  1378 |       await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 5000 });
+  1379 |     } else {
+  1380 |       throw new Error('Neither order page nor modal appeared after clicking green box');
+  1381 |     }
+  1382 | 
+  1383 |     const orderDetailsUrl2 = page.url();
+  1384 |     await plannerPage.ensureOrderDetailsSettled(page, orderDetailsUrl2);
+  1385 | 
+  1386 |     await expect(orders.editButton).toBeVisible({ timeout: 10000 });
+  1387 |     const isEditButtonDisabledWithTimer = await orders.editButtonDisabled.isVisible().catch(() => false);
+  1388 |     expect(isEditButtonDisabledWithTimer).toBe(false);
+  1389 |   });
+  1390 | 
+  1391 |   // Skipped: ENTERPRISE_WITH_PAST_DEADLINE_ORDERS has volatile test data.
+  1392 |   // Orders with past deadlines are inconsistently available in the 6-month historical range.
+  1393 |   test.skip(`TC:16295 - Check the "View details" link redirection for orders that have already passed their deadline`, async ({
+  1394 |     page,
+  1395 |   }) => {
+  1396 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(
+  1397 |       page,
+  1398 |       corpnav,
+  1399 |       ENTERPRISE_WITH_PAST_DEADLINE_ORDERS,
+  1400 |     );
+  1401 |     userIdsToDelete.push(user.userId);
+  1402 | 
+  1403 |     await page.goto(urls.planner);
+  1404 |     await plannerPage.switchOrderMode(page, true);
+  1405 | 
+  1406 |     await expect(planner.startWeekPickerInput).toBeVisible({ timeout: 15000 });
+  1407 |     await planner.startWeekPickerInput.click();
+  1408 |     await expect(planner.weekPickerCalendar).toBeVisible({ timeout: 10000 });
+  1409 | 
+  1410 |     for (let i = 0; i < 6; i++) {
+  1411 |       await planner.weekPickerCalendarPrevMonth.click();
+  1412 |     }
+  1413 | 
+  1414 |     const pastDateCell = page
+  1415 |       .locator('.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) .ant-picker-cell')
+  1416 |       .filter({ hasText: /^15$/ })
+  1417 |       .first();
+  1418 |     await expect(pastDateCell).toBeVisible({ timeout: 10000 });
+  1419 |     await pastDateCell.click();
+  1420 |     await page.locator('body').click({ position: { x: 10, y: 10 } });
+  1421 |     await expect(planner.weekPickerCalendar).toBeHidden({ timeout: 5000 });
+  1422 | 
+  1423 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  1424 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1425 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  1426 | 
+  1427 |     const dateHeadersWithOrders = planner.dateHeadersWithOrderIndicator;
+  1428 |     const headerCount = await dateHeadersWithOrders.count();
+  1429 | 
+  1430 |     if (headerCount === 0) {
+  1431 |       return;
+  1432 |     }
+  1433 | 
+  1434 |     let foundPastDeadlineOrder = false;
+  1435 | 
+  1436 |     for (let i = 0; i < headerCount; i++) {
+  1437 |       const dateHeader = dateHeadersWithOrders.nth(i);
+  1438 |       await dateHeader.scrollIntoViewIfNeeded();
+  1439 | 
+  1440 |       const cubeIcon = dateHeader.locator('svg[viewBox="0 0 48 48"]');
+  1441 |       await expect(cubeIcon).toBeVisible({ timeout: 5000 });
+  1442 |       await cubeIcon.click();
+  1443 | 
+  1444 |       const popoverVisible = await planner.dateHeaderPopup.isVisible({ timeout: 3000 }).catch(() => false);
+  1445 |       const modalVisible = await planner.orderDetailsModal.isVisible({ timeout: 3000 }).catch(() => false);
+  1446 | 
+  1447 |       if (popoverVisible) {
+  1448 |         const openButton = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i }).first();
+  1449 |         await openButton.click();
+  1450 |         await expect(orders.orderDetailsPageTitle).toBeVisible({ timeout: 10000 });
+  1451 |       } else if (modalVisible) {
+  1452 |         const viewDetailsLink = planner.orderDetailsModalViewDetailsLink;
+  1453 |         await expect(viewDetailsLink).toBeVisible({ timeout: 5000 });
+  1454 |         await viewDetailsLink.click();
+```

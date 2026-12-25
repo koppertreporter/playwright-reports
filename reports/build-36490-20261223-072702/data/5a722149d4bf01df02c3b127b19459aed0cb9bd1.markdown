@@ -1,0 +1,216 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:13419 - [Order Note] Check user can add order note in Order Details
+- Location: playwright/specs/orders.spec.ts:166:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('button').filter({ hasText: 'Edit' })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 5000ms
+  - waiting for locator('button').filter({ hasText: 'Edit' })
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: 4Innovations Horti B.V.
+- img "user"
+- text: Playwright DudeLDdIKOX
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+    - menuitem "file-text Invoices":
+      - img "file-text"
+      - link "Invoices":
+        - /url: /apps/order/invoices
+  - img "left"
+- main:
+  - link:
+    - /url: /apps/order/order-list
+    - img
+  - heading "Order details" [level=2]
+  - separator
+  - text: "Order number: #NL6-SO00364289"
+  - button "Copy":
+    - img "copy"
+  - text: "Invoice number: - Invoice date: - Location: 4Innovations Horti B.V. Address: Gantellaan 8 8, HONSELERSDIJK, 2675 SJ, Netherlands Shipping date 23 December 2026 Status:"
+  - img
+  - text: "Open Orderer: Playwright DudeLDdIKOX"
+  - button "Order log"
+  - separator
+  - text: Product name pieces Addit/2,5l/NL
+  - textbox: "5"
+  - img "delete"
+  - separator
+  - text: + Add product
+  - separator
+  - text: "Amount:"
+  - button "Calculate" [disabled]
+  - separator
+  - text: Shipping method
+  - combobox
+  - text: NL0006 Order reference
+  - textbox [disabled]: TEST-ORDER-1798007113896-0EIQQN
+  - text: Order notes
+  - textbox "Start typing...": "Test order note 123 !@#$%^&*()_+-=[]{};:,.<>?JaNKOcJntiOYTTxXfOQt"
+  - button "loading Save" [disabled]:
+    - img "loading"
+    - text: Save
+  - separator
+  - text: Invoice address 4Innovations Horti B.V. 4Innovations Horti B.V. 2675 SJ HONSELERSDIJK Netherlands
+  - separator
+  - text: Company address 4Innovations Horti B.V. 4Innovations Horti B.V. 2675 SJ HONSELERSDIJK Netherlands
+  - separator
+  - text: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  1   | import { expect, Page, Request } from '@playwright/test';
+  2   | import { ordersSelectors } from '../../selectors/orders.selectors';
+  3   | import { isElementVisible, isElementEnabled } from '../../helpers/orders.helpers';
+  4   | 
+  5   | export const ordersModals = {
+  6   |   async handleConfirmationModal(page: Page, ordersSel: ReturnType<typeof ordersSelectors>) {
+  7   |     if (await isElementVisible(ordersSel.orderConfirmationModalTitle)) {
+  8   |       await ordersSel.orderConfirmationConfirmButton.click();
+  9   |       await ordersSel.orderConfirmationModalTitle.waitFor({ state: 'hidden', timeout: 5000 });
+> 10  |       await expect(ordersSel.editButton).toBeVisible({ timeout: 5000 });
+      |                                          ^ Error: expect(locator).toBeVisible() failed
+  11  | 
+  12  |       try {
+  13  |         await expect.poll(async () => await isElementEnabled(ordersSel.editButton), { timeout: 40000 }).toBe(true);
+  14  |       } catch (e) {
+  15  |         console.log('Edit button did not become enabled after confirmation');
+  16  |       }
+  17  |     }
+  18  |   },
+  19  | 
+  20  |   async handleOrderingModal(page: Page, ordersSel: ReturnType<typeof ordersSelectors>) {
+  21  |     if (await isElementVisible(ordersSel.orderingModalTitle)) {
+  22  |       await ordersSel.termsCheckbox.check();
+  23  |       await ordersSel.bindingCheckbox.check();
+  24  |       await ordersSel.orderingModalSaveButton.click();
+  25  |       await ordersSel.orderingModalTitle.waitFor({ state: 'hidden', timeout: 5000 });
+  26  |       await expect(ordersSel.orderNoteTextarea).toBeVisible({ timeout: 5000 });
+  27  |     }
+  28  |   },
+  29  | 
+  30  |   async handleDiscardModal(page: Page, ordersSel: ReturnType<typeof ordersSelectors>) {
+  31  |     if (await isElementVisible(ordersSel.discardChangesModalTitle)) {
+  32  |       await expect(ordersSel.discardChangesModalText).toBeVisible();
+  33  |       await ordersSel.discardChangesDiscardButton.waitFor({ state: 'visible', timeout: 3000 });
+  34  |       await expect(ordersSel.discardChangesDiscardButton).toBeEnabled({ timeout: 3000 });
+  35  |       await ordersSel.discardChangesDiscardButton.click();
+  36  |       await ordersSel.discardChangesModalTitle.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  37  |       await page.waitForLoadState('domcontentloaded');
+  38  |     }
+  39  |   },
+  40  | 
+  41  |   async clearAllBlockingModals(page: Page, ordersSel: ReturnType<typeof ordersSelectors>) {
+  42  |     for (let attempt = 0; attempt < 3; attempt++) {
+  43  |       let modalHandled = false;
+  44  | 
+  45  |       try {
+  46  |         if (await isElementVisible(ordersSel.discardChangesModalTitle)) {
+  47  |           await ordersSel.discardChangesDiscardButton.waitFor({ state: 'visible', timeout: 3000 });
+  48  |           await expect(ordersSel.discardChangesDiscardButton).toBeEnabled({ timeout: 3000 });
+  49  |           await ordersSel.discardChangesDiscardButton.click();
+  50  |           await ordersSel.discardChangesModalTitle.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  51  |           modalHandled = true;
+  52  |         }
+  53  |       } catch (error) {
+  54  |         console.log('Could not handle discard modal:', error.message);
+  55  |       }
+  56  | 
+  57  |       try {
+  58  |         if (await isElementVisible(ordersSel.orderConfirmationModalTitle)) {
+  59  |           const cancelButton = ordersSel.orderConfirmationModalTitle.locator('button', { hasText: 'Cancel' }).first();
+  60  |           await cancelButton.waitFor({ state: 'visible', timeout: 3000 });
+  61  |           await cancelButton.click();
+  62  |           await ordersSel.orderConfirmationModalTitle.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  63  |           modalHandled = true;
+  64  |         }
+  65  |       } catch (error) {
+  66  |         console.log('Could not handle confirmation modal:', error.message);
+  67  |       }
+  68  | 
+  69  |       try {
+  70  |         if (await isElementVisible(ordersSel.orderingModalTitle)) {
+  71  |           await ordersSel.orderingModalGoBackButton.waitFor({ state: 'visible', timeout: 3000 });
+  72  |           await ordersSel.orderingModalGoBackButton.click();
+  73  |           await ordersSel.orderingModalTitle.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  74  |           modalHandled = true;
+  75  |         }
+  76  |       } catch (error) {
+  77  |         console.log('Could not handle ordering modal:', error.message);
+  78  |       }
+  79  | 
+  80  |       if (!modalHandled) {
+  81  |         break;
+  82  |       }
+  83  | 
+  84  |       await page.waitForLoadState('domcontentloaded');
+  85  |     }
+  86  |   },
+  87  | 
+  88  |   // Once Order details opens, SSE pushes about the order (F&O still syncing it) make the page refetch the order
+  89  |   // once or twice, 1-3s after the load and up to ~2s apart (traces of nightlies 35954 and 35989). Each refetch
+  90  |   // re-initialises the edit form and drops unsaved rows - a product just added from the modal vanished in 19384,
+  91  |   // 17664 and 19385. So wait until the order has not been refetched for a few seconds. A refetch already in flight
+  92  |   // counts too: the includeInvoices read can take seconds, and one sent 0.1s before Edit landed 2.5s into editing
+  93  |   // and undid a deleted line (19384, 10.12) - so the quiet only starts once no such request is pending.
+  94  |   async waitForOrderDetailsQuiet(page: Page, quietMs = 4000, maxMs = 30000) {
+  95  |     const orderDetailsUrl = /\/ordering\/orders\/(?!list|upsert|sse)[^/?]+(\?|$)/;
+  96  |     let lastActivity = Date.now();
+  97  |     const pending = new Set<Request>();
+  98  |     const onRequest = (request: Request) => {
+  99  |       if (!orderDetailsUrl.test(request.url())) return;
+  100 |       pending.add(request);
+  101 |       lastActivity = Date.now();
+  102 |     };
+  103 |     const onDone = (request: Request) => {
+  104 |       if (!pending.delete(request)) return;
+  105 |       lastActivity = Date.now();
+  106 |     };
+  107 |     page.on('request', onRequest);
+  108 |     page.on('requestfinished', onDone);
+  109 |     page.on('requestfailed', onDone);
+  110 |     try {
+```

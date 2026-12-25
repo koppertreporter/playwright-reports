@@ -1,0 +1,299 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: emailNotifications.spec.ts >> Email Notifications >> TC:13670 - [Ordering Emails Opt-out] Check that user can unsubscribe from email when the user is NOT logged in
+- Location: playwright/specs/emailNotifications.spec.ts:181:7
+
+# Error details
+
+```
+Error: Expected to receive order update email
+
+expect(received).toBeTruthy()
+
+Received: null
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: BIOTEC WATER SOLUTIONS SAPI DE CV
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudekfIMRju
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudekfIMRju!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e56]: Overview
+          - generic [ref=e58]: Spot trends and access your advisor's insights
+          - img [ref=e60]
+        - generic [ref=e62] [cursor=pointer]:
+          - img [ref=e64]
+          - generic [ref=e67]: Order
+          - generic [ref=e69]: View, place and manage orders
+          - img [ref=e71]
+        - generic [ref=e73] [cursor=pointer]:
+          - img [ref=e75]
+          - generic [ref=e79]: Knowledge
+          - generic [ref=e81]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Scout
+          - generic [ref=e91]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e93]
+        - generic [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Organization
+          - generic [ref=e101]: Manage team members and their access to locations
+          - img [ref=e103]
+        - generic [ref=e105] [cursor=pointer]:
+          - img [ref=e107]
+          - generic [ref=e112]: Admin
+          - generic [ref=e114]: Manage user access, settings and Koppert One configurations
+          - img [ref=e116]
+  - button "Feedback" [ref=e118] [cursor=pointer]:
+    - generic [ref=e120]: Feedback
+```
+
+# Test source
+
+```ts
+  104 |     await userPreferences.emailPreferences.tab.click();
+  105 |     await page.waitForLoadState('domcontentloaded');
+  106 |     await expect(userPreferences.emailPreferences.visitReportCheckbox).toBeVisible();
+  107 |   }
+  108 | 
+  109 |   test('TC:13666 - User can opt out from ordering emails via My Profile', async ({ loginPage, page }) => {
+  110 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  111 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  112 |     await addUserToEnterprise(enterpriseId, user.userId);
+  113 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  114 |     const expectedOrderUpdateText = 'have been updated';
+  115 |     userIdsToDelete.push(user.userId);
+  116 | 
+  117 |     await login({ page, acceptCookies: true });
+  118 |     await login({ page, acceptCookies: true, email: user.email, password: user.password });
+  119 | 
+  120 |     await acceptOrdersTermsAndConditions();
+  121 |     await authRefresh(page);
+  122 |     await createOrder(undefined, enterpriseId);
+  123 |     await authRefresh(page);
+  124 |     await addFirstOrderDoneFlagToUsersMetadata();
+  125 |     await authRefresh(page);
+  126 | 
+  127 |     const initialOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+  128 |     expect(initialOrderEmail).toContain(expectedOrderUpdateText);
+  129 | 
+  130 |     await navigateToEmailPreferences(loginPage, page, corpnav, userPreferences);
+  131 |     await emailPreferencesPage.setOrderUpdatesSubscribed(page, userPreferences, false);
+  132 | 
+  133 |     await createOrder(undefined, enterpriseId);
+  134 |     await page.waitForTimeout(60000);
+  135 | 
+  136 |     const emailCountAfterOptOut = await emailHelper.getEmailCountBySubject(user.email, orderUpdateSubject);
+  137 |     expect(emailCountAfterOptOut).toBe(1);
+  138 |   });
+  139 | 
+  140 |   test('TC:13667 - User can unsubscribe from ordering emails when logged in', async ({ loginPage, page }) => {
+  141 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  142 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  143 |     await addUserToEnterprise(enterpriseId, user.userId);
+  144 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  145 |     const expectedOrderUpdateText = 'have been updated';
+  146 |     userIdsToDelete.push(user.userId);
+  147 | 
+  148 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  149 | 
+  150 |     await acceptOrdersTermsAndConditions();
+  151 |     await authRefresh(page);
+  152 |     await createOrder(undefined, enterpriseId);
+  153 |     await authRefresh(page);
+  154 |     await addFirstOrderDoneFlagToUsersMetadata();
+  155 |     await authRefresh(page);
+  156 | 
+  157 |     const firstOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+  158 |     expect(firstOrderEmail).toContain(expectedOrderUpdateText);
+  159 | 
+  160 |     const unsubscribeLink = emailHelper.getUnsubscribeLink(firstOrderEmail);
+  161 |     expect(unsubscribeLink).not.toBeNull();
+  162 | 
+  163 |     await restoreSession(page, getRefreshToken());
+  164 | 
+  165 |     await page.goto(unsubscribeLink);
+  166 |     await page.waitForLoadState('domcontentloaded');
+  167 |     await expect(page).toHaveURL(/.*apps\/my-profile.*/);
+  168 |     await expect(userPreferences.emailPreferences.tab).toBeVisible();
+  169 |     await userPreferences.emailPreferences.tab.click();
+  170 |     await expect(userPreferences.emailPreferences.orderUpdatesControl).toBeVisible();
+  171 | 
+  172 |     await emailPreferencesPage.setOrderUpdatesSubscribed(page, userPreferences, false);
+  173 | 
+  174 |     await createOrder(undefined, enterpriseId);
+  175 |     await page.waitForTimeout(60000);
+  176 | 
+  177 |     const finalEmailCount = await emailHelper.getEmailCountBySubject(user.email, orderUpdateSubject);
+  178 |     expect(finalEmailCount).toBe(1);
+  179 |   });
+  180 | 
+  181 |   test('TC:13670 - [Ordering Emails Opt-out] Check that user can unsubscribe from email when the user is NOT logged in', async ({
+  182 |     page,
+  183 |   }) => {
+  184 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  185 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  186 |     const expectedOrderUpdateText = 'have been updated';
+  187 | 
+  188 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  189 |     await addUserToEnterprise(enterpriseId, user.userId);
+  190 |     userIdsToDelete.push(user.userId);
+  191 | 
+  192 |     await login({ page, acceptCookies: true });
+  193 |     await login({ page, acceptCookies: true, email: user.email, password: user.password });
+  194 | 
+  195 |     await acceptOrdersTermsAndConditions();
+  196 |     await authRefresh(page);
+  197 |     await createOrder(undefined, enterpriseId);
+  198 |     // createOrder revokes the current access token, so refresh before the next authenticated API call
+  199 |     await authRefresh(page);
+  200 |     await addFirstOrderDoneFlagToUsersMetadata();
+  201 |     await authRefresh(page);
+  202 | 
+  203 |     const firstOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+> 204 |     expect(firstOrderEmail, 'Expected to receive order update email').toBeTruthy();
+      |                                                                       ^ Error: Expected to receive order update email
+  205 |     expect(firstOrderEmail, 'Expected email to contain order update text').toContain(expectedOrderUpdateText);
+  206 | 
+  207 |     const unsubscribeLink = emailHelper.getUnsubscribeLink(firstOrderEmail);
+  208 |     expect(unsubscribeLink, 'Expected to find unsubscribe link in email').not.toBeNull();
+  209 | 
+  210 |     await corpnav.userIcon.click();
+  211 |     await corpnav.logoutBtn.click();
+  212 |     await page.waitForLoadState('domcontentloaded');
+  213 |     await expect(page).toHaveURL(/.*login.*/);
+  214 | 
+  215 |     await page.goto(unsubscribeLink || '');
+  216 |     await page.waitForLoadState('domcontentloaded');
+  217 | 
+  218 |     await expect(page, 'User should be redirected to login page').toHaveURL(/.*login.*/);
+  219 |     await expect(loginPageSelectors.emailField, 'Login form should be visible').toBeVisible();
+  220 |     await expect(loginPageSelectors.passwordField, 'Password field should be visible').toBeVisible();
+  221 | 
+  222 |     await loginPageSelectors.emailField.fill(user.email);
+  223 |     await loginPageSelectors.passwordField.fill(user.password);
+  224 |     await loginPageSelectors.loginBtn.click();
+  225 | 
+  226 |     await page.waitForLoadState('domcontentloaded');
+  227 |     await expect(page, 'User should be redirected to My Profile page').toHaveURL(/.*apps\/my-profile.*/);
+  228 | 
+  229 |     await expect(userPreferences.emailPreferences.tab, 'Email Preferences tab should be visible').toBeVisible();
+  230 |     await userPreferences.emailPreferences.tab.click();
+  231 |     await expect(
+  232 |       userPreferences.emailPreferences.orderUpdatesControl,
+  233 |       'Order updates location multiselect should be visible',
+  234 |     ).toBeVisible();
+  235 | 
+  236 |     await setOrderUpdatesSubscribed(page, userPreferences, false);
+  237 | 
+  238 |     await createOrder(undefined, enterpriseId);
+  239 |     await page.waitForTimeout(60000);
+  240 | 
+  241 |     const emailCountAfterUnsubscribe = await emailHelper.getEmailCountBySubject(user.email, orderUpdateSubject);
+  242 |     expect(emailCountAfterUnsubscribe, 'Should not receive new order update email after unsubscribing').toBe(1);
+  243 |   });
+  244 | 
+  245 |   test('TC:13668 - [Ordering Emails Opt-out] Check that other users linked to the enterprise are not affected with unsubscription', async ({
+  246 |     page,
+  247 |     browser,
+  248 |   }) => {
+  249 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  250 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  251 |     const expectedOrderUpdateText = 'have been updated';
+  252 | 
+  253 |     const user1 = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  254 |     await addUserToEnterprise(enterpriseId, user1.userId);
+  255 |     userIdsToDelete.push(user1.userId);
+  256 | 
+  257 |     const user2Context = await browser.newContext();
+  258 |     const user2Page = await user2Context.newPage();
+  259 |     const user2 = await createUser({ page: user2Page, roles: ['Orderer', 'Admin', 'Grower'] });
+  260 |     await addUserToEnterprise(enterpriseId, user2.userId);
+  261 |     userIdsToDelete.push(user2.userId);
+  262 | 
+  263 |     await login({ page, acceptCookies: true });
+  264 | 
+  265 |     await login({ page, acceptCookies: true, email: user1.email, password: user1.password });
+  266 | 
+  267 |     await acceptOrdersTermsAndConditions();
+  268 |     await authRefresh(page);
+  269 | 
+  270 |     await page.goto(urls.myProfile);
+  271 |     await page.waitForLoadState('domcontentloaded');
+  272 |     await expect(userPreferences.emailPreferences.tab).toBeVisible();
+  273 |     await userPreferences.emailPreferences.tab.click();
+  274 |     await expect(userPreferences.emailPreferences.orderUpdatesControl).toBeVisible();
+  275 | 
+  276 |     await setOrderUpdatesSubscribed(page, userPreferences, false);
+  277 | 
+  278 |     await createOrder(undefined, enterpriseId);
+  279 | 
+  280 |     await page.waitForTimeout(60000);
+  281 | 
+  282 |     const user1EmailCount = await emailHelper.getEmailCountBySubject(user1.email, orderUpdateSubject);
+  283 |     expect(user1EmailCount, 'User 1 should not receive order update email after unsubscribing').toBe(0);
+  284 | 
+  285 |     const user2Email = await emailHelper.getLetter(user2.email, orderUpdateSubject);
+  286 |     expect(user2Email, 'User 2 should receive order update email').toBeTruthy();
+  287 |     expect(user2Email, 'User 2 email should contain order update text').toContain(expectedOrderUpdateText);
+  288 | 
+  289 |     await user2Context.close();
+  290 |   });
+  291 | 
+  292 |   // Email delivery (bug 20728) is fixed, but this test is an incomplete stub: it uses placeholder
+  293 |   // enterprise IDs ('enterprise-without-locations-id', 'enterprise-mode-on-disabled-id'). Needs real
+  294 |   // "without locations" and "order-mode-disabled" enterprise IDs, then migrate orders to createOrder.
+  295 |   test.skip('TC:13876 - [Enterprise due to email] Check if Enterprise switches when navigating to order details via e-mail link', async ({
+  296 |     page,
+  297 |     browser,
+  298 |   }) => {
+  299 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  300 | 
+  301 |     const enterpriseWithLocations = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  302 |     const enterpriseWithoutLocations = 'enterprise-without-locations-id';
+  303 |     const enterpriseWithModeONDisabled = 'enterprise-mode-on-disabled-id';
+  304 | 
+```

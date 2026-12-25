@@ -1,0 +1,407 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: permissions_matrix.spec.ts >> Permission Matrix - Price Visibility, Invoices, Create Location >> TC:20075 - Create Location Button Fallback (Undefined) >> Step 6: Subsidiary=Yes, Enterprise=Yes => Button visible
+- Location: playwright/specs/permissions_matrix.spec.ts:603:9
+
+# Error details
+
+```
+Error: Email with subject "Activate Your Account" not found for playwright_zSiAvDYhGU@sharklasers.com
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Scout" [ref=e21] [cursor=pointer]:
+        - link "Scout" [ref=e23]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e24] [cursor=pointer]:
+        - link "Organization" [ref=e26]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e27] [cursor=pointer]:
+        - link "Admin" [ref=e29]:
+          - /url: /apps/admin
+    - generic [ref=e30]:
+      - generic [ref=e31]: AGRICOLA SUAGO, S.L.
+      - generic [ref=e32] [cursor=pointer]:
+        - img "user" [ref=e33]:
+          - img [ref=e34]
+        - text: Superuser for autotests
+  - generic [ref=e36]:
+    - complementary [ref=e38]:
+      - menu [ref=e40]:
+        - menuitem "user Users" [ref=e41] [cursor=pointer]:
+          - img "user" [ref=e42]:
+            - img [ref=e43]
+          - link "Users" [ref=e46]:
+            - /url: /apps/admin/users
+        - menuitem "build Enterprises" [ref=e47] [cursor=pointer]:
+          - img "build" [ref=e48]:
+            - img [ref=e49]
+          - link "Enterprises" [ref=e52]:
+            - /url: /apps/admin/enterprises
+        - menuitem "global Subsidiaries" [ref=e53] [cursor=pointer]:
+          - img "global" [ref=e54]:
+            - img [ref=e55]
+          - link "Subsidiaries" [ref=e58]:
+            - /url: /apps/admin/subsidiaries
+        - menuitem "shopping Products" [ref=e59] [cursor=pointer]:
+          - img "shopping" [ref=e60]:
+            - img [ref=e61]
+          - link "Products" [ref=e64]:
+            - /url: /apps/admin/products
+        - menuitem "safety Roles & Permissions" [ref=e65] [cursor=pointer]:
+          - img "safety" [ref=e66]:
+            - img [ref=e67]
+          - link "Roles & Permissions" [ref=e71]:
+            - /url: /apps/admin/roles-and-permissions
+        - menuitem "bug Scoutables" [ref=e72] [cursor=pointer]:
+          - img "bug" [ref=e73]:
+            - img [ref=e74]
+          - link "Scoutables" [ref=e78]:
+            - /url: /apps/admin/scoutables
+        - menuitem "bug Scout Templates" [ref=e79] [cursor=pointer]:
+          - img "bug" [ref=e80]:
+            - img [ref=e81]
+          - link "Scout Templates" [ref=e85]:
+            - /url: /apps/admin/scout-templates
+        - menuitem "truck Shipping Methods" [ref=e86] [cursor=pointer]:
+          - img "truck" [ref=e87]:
+            - img [ref=e88]
+          - link "Shipping Methods" [ref=e91]:
+            - /url: /apps/admin/shipping-methods
+        - menuitem "notification Alerts" [ref=e92] [cursor=pointer]:
+          - img "notification" [ref=e93]:
+            - img [ref=e94]
+          - link "Alerts" [ref=e97]:
+            - /url: /apps/admin/alerts
+        - menuitem "appstore Customer Assortments" [ref=e98] [cursor=pointer]:
+          - img "appstore" [ref=e99]:
+            - img [ref=e100]
+          - link "Customer Assortments" [ref=e103]:
+            - /url: /apps/admin/customer-assortments
+        - menuitem "control Control Panel" [ref=e104] [cursor=pointer]:
+          - img "control" [ref=e105]:
+            - img [ref=e106]
+          - link "Control Panel" [ref=e109]:
+            - /url: /apps/admin/control-panel
+      - generic [ref=e110] [cursor=pointer]:
+        - menu [ref=e111]:
+          - menuitem "Info center" [ref=e112]:
+            - img [ref=e114]
+            - link "Info center" [ref=e121]:
+              - /url: https://koppertone.productfruits.help/en
+              - generic [ref=e122]: Info center
+              - img [ref=e123]
+        - img "left" [ref=e126]:
+          - img [ref=e127]
+    - main [ref=e129]:
+      - generic [ref=e131]:
+        - generic [ref=e132]:
+          - navigation [ref=e133]:
+            - list [ref=e134]:
+              - listitem [ref=e135]:
+                - link "Enterprises" [ref=e137] [cursor=pointer]:
+                  - /url: /apps/admin/enterprises
+                - img [ref=e139]
+              - listitem [ref=e141]:
+                - generic [ref=e142]: Plkw P. van Geest Maasland B.V.
+          - generic [ref=e146]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e150]:
+          - tablist [ref=e151]:
+            - generic [ref=e153]:
+              - tab "Info" [ref=e155] [cursor=pointer]
+              - tab "Users (1096)" [ref=e157] [cursor=pointer]:
+                - generic [ref=e158]:
+                  - text: Users
+                  - generic [ref=e159]: (1096)
+              - tab "ERP Customer" [ref=e161] [cursor=pointer]
+              - tab "Settings" [selected] [ref=e163] [cursor=pointer]
+              - tab "Shipping Methods" [ref=e165] [cursor=pointer]
+          - tabpanel "Settings" [ref=e168]:
+            - generic [ref=e169]:
+              - text: "Price Visibility:"
+              - generic [ref=e171]:
+                - generic [ref=e173]:
+                  - combobox [ref=e175] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Order Reference:"
+              - generic [ref=e177]:
+                - generic [ref=e179]:
+                  - combobox [ref=e181] [cursor=pointer]
+                  - generic: Optional
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can create locations:"
+              - generic [ref=e183]:
+                - generic [ref=e185]:
+                  - combobox [ref=e187] [cursor=pointer]
+                  - generic: "No"
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can change shipping method:"
+              - generic [ref=e189]:
+                - generic [ref=e191]:
+                  - combobox [ref=e193] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Receive detailed order updates:"
+              - generic [ref=e195]:
+                - generic [ref=e197]:
+                  - combobox [ref=e199] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can upload CSV:"
+              - generic [ref=e201]:
+                - generic [ref=e203]:
+                  - combobox [ref=e205] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Order rights:"
+              - generic [ref=e207]:
+                - generic [ref=e210]:
+                  - generic [ref=e212]: 1093/1096 selected
+                  - combobox [ref=e215] [cursor=pointer]
+                - generic:
+                  - generic:
+                    - img [ref=e216] [cursor=pointer]
+                    - img
+              - button "Save" [active] [ref=e218] [cursor=pointer]:
+                - generic [ref=e219]: Save
+        - generic [ref=e222]: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  92  | }
+  93  | 
+  94  | // The list endpoint omits roles, so the detail endpoint is the only way to read them back.
+  95  | export async function getUserById(userId: string, token?: string) {
+  96  |   const response = await (
+  97  |     await api(token)
+  98  |   ).get(`${urls.api.users}/${userId}`, {
+  99  |     data: {},
+  100 |   });
+  101 | 
+  102 |   if (!response.ok()) {
+  103 |     const errorText = await response.text();
+  104 |     throw new Error(`Failed to fetch user ${userId}: ${errorText}`);
+  105 |   }
+  106 | 
+  107 |   return await response.json();
+  108 | }
+  109 | 
+  110 | export async function deleteUser(userId: string) {
+  111 |   if (userId === (await getSuperuserId())) {
+  112 |     throw new Error('You are trying to delete superuser, operation is not allowed');
+  113 |   }
+  114 | 
+  115 |   await removeAllUserEnterprises(userId); // user cannot be deleted if it has enterprises
+  116 | 
+  117 |   const response = await (
+  118 |     await api()
+  119 |   ).delete(`${urls.api.users}/${userId}`, {
+  120 |     data: {},
+  121 |   });
+  122 | 
+  123 |   if (!response.ok()) {
+  124 |     const errorText = await response.text();
+  125 |     throw new Error(`Failed to delete user entity data: ${errorText}`);
+  126 |   }
+  127 | 
+  128 |   const isCI = process.env.CI === 'true' || process.env.CI === '1';
+  129 |   if (!isCI) {
+  130 |     try {
+  131 |       await executeQuery('DELETE FROM authors WHERE user_id = $1', [userId]);
+  132 |     } catch (error) {
+  133 |       console.warn(`Failed to delete author record for user ${userId}:`, error.message);
+  134 |     }
+  135 |   }
+  136 | 
+  137 |   return response;
+  138 | }
+  139 | 
+  140 | export async function getSalesPersons() {
+  141 |   const response = await (
+  142 |     await api()
+  143 |   ).get(urls.api.salesPersons + '?page=1&limit=50', {
+  144 |     data: {},
+  145 |   });
+  146 | 
+  147 |   if (!response.ok()) {
+  148 |     const errorText = await response.text();
+  149 |     throw new Error(`Failed to fetch user entity data: ${errorText}`);
+  150 |   }
+  151 | 
+  152 |   return await response.json();
+  153 | }
+  154 | 
+  155 | export async function resolveRoleIds(roles: Array<Role>): Promise<string[]> {
+  156 |   const roleIds = (await getUserRoles()).filter((role) => roles.includes(role.name)).map((role) => role.id);
+  157 |   if (roleIds.length !== roles.length) {
+  158 |     throw new Error(`Could not resolve every requested role: ${roles.join(', ')}`);
+  159 |   }
+  160 |   return roleIds;
+  161 | }
+  162 | 
+  163 | export async function updateUserRoles(userId: string, roles: Array<Role>, token?: string) {
+  164 |   const response = await (
+  165 |     await api(token)
+  166 |   ).patch(`${urls.api.users}/${userId}`, {
+  167 |     data: { roleIds: await resolveRoleIds(roles) },
+  168 |   });
+  169 | 
+  170 |   if (!response.ok()) {
+  171 |     const errorText = await response.text();
+  172 |     throw new Error(`Failed to update roles of user ${userId}: ${errorText}`);
+  173 |   }
+  174 | 
+  175 |   return await response.json();
+  176 | }
+  177 | 
+  178 | export async function getUserRoles(): Promise<Array<any>> {
+  179 |   const response = await getWithRetry(async () => (await api()).get(urls.api.roles, { data: {} }));
+  180 | 
+  181 |   if (!response.ok()) {
+  182 |     const errorText = await response.text();
+  183 |     throw new Error(`Failed to fetch user entity data: ${errorText}`);
+  184 |   }
+  185 |   return await response.json();
+  186 | }
+  187 | 
+  188 | export async function activateAccountViaEmail(email: string, page: Page, password = generateStrongPassword(12)) {
+  189 |   const emailSubject = 'Activate Your Account';
+  190 |   const letter = await emailHelper.getLetter(email, emailSubject);
+  191 |   if (!letter) {
+> 192 |     throw new Error(`Email with subject "${emailSubject}" not found for ${email}`);
+      |           ^ Error: Email with subject "Activate Your Account" not found for playwright_zSiAvDYhGU@sharklasers.com
+  193 |   }
+  194 |   const verificationLink = emailHelper.getVerificationLink(letter);
+  195 |   if (!verificationLink) {
+  196 |     throw new Error('Verification link not found in the email');
+  197 |   }
+  198 | 
+  199 |   const extractedData = emailHelper.extractUserIdAndToken(verificationLink);
+  200 |   if (!extractedData) {
+  201 |     throw new Error('Failed to extract userId and token from the verification link');
+  202 |   }
+  203 |   const { userId, token } = extractedData;
+  204 | 
+  205 |   // Use direct request to verify/activate account (public endpoint)
+  206 |   const response = await page.request.post(urls.api.accountActivation, {
+  207 |     headers: {
+  208 |       'Content-Type': 'application/json',
+  209 |       accept: '*/*',
+  210 |     },
+  211 |     data: {
+  212 |       password: password,
+  213 |       token: token,
+  214 |       userId: userId,
+  215 |       lastTermsCheck: getCurrentIsoTimestamp(),
+  216 |     },
+  217 |   });
+  218 | 
+  219 |   if (!response.ok()) {
+  220 |     const errorText = await response.text();
+  221 |     throw new Error(`Failed to activate account via API: ${errorText}`);
+  222 |   }
+  223 |   const responseData = await response.json();
+  224 | 
+  225 |   const userEntity = await getCurrentUserEntity(responseData.accessToken);
+  226 |   const userIdFromEntity = userEntity.id;
+  227 | 
+  228 |   return {
+  229 |     ...responseData,
+  230 |     email: email,
+  231 |     password: password,
+  232 |     userId: userIdFromEntity,
+  233 |     name: userEntity.name,
+  234 |     roles: userEntity.roles,
+  235 |     enterprises: userEntity.enterprises,
+  236 |   };
+  237 | }
+  238 | 
+  239 | export async function getActivationLinkFromEmail(email: string) {
+  240 |   const emailSubject = 'Activate Your Account';
+  241 |   const letter = await emailHelper.getLetter(email, emailSubject);
+  242 |   const verificationLink = emailHelper.getVerificationLink(letter);
+  243 |   if (!verificationLink) {
+  244 |     throw new Error('Verification link not found in the email');
+  245 |   }
+  246 |   return verificationLink;
+  247 | }
+  248 | 
+  249 | export async function logout(page: Page) {
+  250 |   // Note: We don't clear global token variables here because:
+  251 |   // 1. They will be overwritten by the next login() call anyway
+  252 |   // 2. Setting them to empty strings can cause "Token has been revoked" errors
+  253 |   // 3. logout() is for cleaning browser state, not module-level API state
+  254 | 
+  255 |   await page.context().clearCookies();
+  256 |   await page.goto(urls.login, { waitUntil: 'load' });
+  257 |   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {
+  258 |     console.log('Network not idle after 10s, proceeding anyway');
+  259 |   });
+  260 | 
+  261 |   // Retry logic to handle potential navigation races
+  262 |   let retries = 3;
+  263 |   while (retries > 0) {
+  264 |     try {
+  265 |       await page.evaluate(() => {
+  266 |         localStorage.clear();
+  267 |         sessionStorage.clear();
+  268 | 
+  269 |         // Set cookie consent values to prevent the annoying cookie modal
+  270 |         localStorage.setItem('uc_user_interaction', 'true');
+  271 |         localStorage.setItem(
+  272 |           'uc_gcm',
+  273 |           JSON.stringify({
+  274 |             adsDataRedaction: true,
+  275 |             adPersonalization: 'denied',
+  276 |             adStorage: 'denied',
+  277 |             adUserData: 'denied',
+  278 |             analyticsStorage: 'granted',
+  279 |           }),
+  280 |         );
+  281 |       });
+  282 |       break; // Success, exit retry loop
+  283 |     } catch (error) {
+  284 |       retries--;
+  285 |       if (retries === 0) {
+  286 |         console.error('Failed to clear storage after 3 attempts:', error.message);
+  287 |         throw error;
+  288 |       }
+  289 |       console.log(`Storage clear failed, retrying... (${retries} attempts left)`);
+  290 |       await page.waitForTimeout(500);
+  291 |     }
+  292 |   }
+```

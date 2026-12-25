@@ -1,0 +1,288 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:15775 - US format for orders
+- Location: playwright/specs/orders.spec.ts:445:7
+
+# Error details
+
+```
+TimeoutError: locator.textContent: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('span').filter({ hasText: /^Shipping date$/i }).locator('xpath=following-sibling::span[1]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Amerigo Farms - SC
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeWgsccvQ
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeWgsccvQ!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail info@koppertonline.com" [ref=e35] [cursor=pointer]:
+                - /url: mailto:info@koppertonline.com
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: info@koppertonline.com
+                - img [ref=e39]
+              - link "phone +1 (800) 928-8827" [ref=e43] [cursor=pointer]:
+                - /url: tel:+1(800)928-8827
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +1 (800) 928-8827
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  193 |     await expect(ordersSel.orderNumberCopyButton).toBeVisible();
+  194 |     await ordersSel.orderNumberCopyButton.click();
+  195 |     await expect(ordersSel.orderNumberCopyCheckmark).toBeVisible({ timeout: 2000 });
+  196 |   },
+  197 | 
+  198 |   async verifyBackNavigationFunctionality(ordersSel: ReturnType<typeof ordersSelectors>, page: Page) {
+  199 |     await expect(ordersSel.backArrow).toBeVisible();
+  200 |     await ordersSel.backArrow.hover();
+  201 |     await expect(ordersSel.backArrow).toBeVisible();
+  202 |     await ordersSel.backArrow.click();
+  203 |     await page.waitForLoadState('domcontentloaded');
+  204 |     expect(page.url()).toContain(urls.orderList);
+  205 |     await expect(ordersSel.pageTitle).toBeVisible();
+  206 |   },
+  207 | 
+  208 |   async verifyEditButtonDisabledForReleasedOrder(ordersSel: ReturnType<typeof ordersSelectors>, page: Page) {
+  209 |     await expect(ordersSel.editButtonDisabled).toBeVisible();
+  210 |     await expect(ordersSel.editButtonDisabledWrapper).toBeVisible();
+  211 |     await ordersSel.editButtonDisabledWrapper.hover();
+  212 |     await page.waitForTimeout(500);
+  213 |     await expect(ordersSel.editButtonTooltip).toBeVisible();
+  214 |     const tooltipText = await ordersSel.editButtonTooltip.textContent();
+  215 |     expect(tooltipText).toContain('Order deadline for this product has passed');
+  216 |   },
+  217 | 
+  218 |   async verifySaveDisabledWithoutQty(ordersSel: ReturnType<typeof ordersSelectors>, page: Page) {
+  219 |     await expect(ordersSel.saveButton).toBeVisible();
+  220 |     await expect(ordersSel.saveButton).toBeDisabled();
+  221 |   },
+  222 | 
+  223 |   async verifyQuantityEqualsByProductName(
+  224 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  225 |     page: Page,
+  226 |     productName: string,
+  227 |     expected: string,
+  228 |   ) {
+  229 |     const row = getProductRowByName(ordersSel, page, productName);
+  230 |     await expect(row).toBeVisible({ timeout: 10000 });
+  231 | 
+  232 |     const qtyInput = getQtyInputInRow(row);
+  233 |     await expect(qtyInput).toBeVisible();
+  234 | 
+  235 |     await expect(qtyInput).toHaveValue(expected);
+  236 |   },
+  237 | 
+  238 |   async expectProductRowNotDisplayedByName(
+  239 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  240 |     page: Page,
+  241 |     productName: string,
+  242 |   ) {
+  243 |     const shortName = getShortProductName(productName);
+  244 | 
+  245 |     const rows = ordersSel.productOrderRows.filter({
+  246 |       has: page.locator('span', { hasText: shortName }),
+  247 |     });
+  248 | 
+  249 |     await expect
+  250 |       .poll(
+  251 |         async () => {
+  252 |           const count = await rows.count();
+  253 |           if (count === 0) return true;
+  254 | 
+  255 |           for (let i = 0; i < count; i++) {
+  256 |             if (await rows.nth(i).isVisible()) {
+  257 |               return false;
+  258 |             }
+  259 |           }
+  260 |           return true;
+  261 |         },
+  262 |         { timeout: 10000 },
+  263 |       )
+  264 |       .toBe(true);
+  265 |   },
+  266 | 
+  267 |   async verifyProductSavedInDetailsByName(
+  268 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  269 |     page: Page,
+  270 |     productName: string,
+  271 |   ) {
+  272 |     const shortName = getShortProductName(productName);
+  273 | 
+  274 |     // The product name renders in its own element (a div, not a span) on the order-details view,
+  275 |     // so match the name text directly rather than assuming a span/row structure.
+  276 |     await expect(page.getByText(shortName, { exact: false }).first()).toBeVisible({ timeout: 10000 });
+  277 |   },
+  278 | 
+  279 |   async verifyUSDateFormat(ordersSel: ReturnType<typeof ordersSelectors>, page: Page, context: 'list' | 'details') {
+  280 |     const usDatePattern = /\d{1,2}\/\d{1,2}\/\d{4}/;
+  281 |     const monthNamePattern = /\w+\s+\d{1,2}\s+\d{4}/;
+  282 | 
+  283 |     if (context === 'list') {
+  284 |       const orderRows = await ordersSel.orderRows.all();
+  285 |       expect(orderRows.length).toBeGreaterThan(0);
+  286 | 
+  287 |       for (const row of orderRows.slice(0, 3)) {
+  288 |         const rowText = await row.textContent();
+  289 |         const hasDate = usDatePattern.test(rowText || '') || monthNamePattern.test(rowText || '');
+  290 |         expect(hasDate).toBeTruthy();
+  291 |       }
+  292 |     } else {
+> 293 |       const dateValue = await ordersSel.shippingDateValue.textContent();
+      |                                                           ^ TimeoutError: locator.textContent: Timeout 30000ms exceeded.
+  294 |       expect(dateValue).toBeTruthy();
+  295 | 
+  296 |       const hasDate = usDatePattern.test(dateValue!) || monthNamePattern.test(dateValue!.trim());
+  297 |       expect(hasDate).toBeTruthy();
+  298 |     }
+  299 |   },
+  300 | 
+  301 |   async verifyOrderConfirmationModalStructure(ordersSel: ReturnType<typeof ordersSelectors>, page: Page) {
+  302 |     await expect(ordersSel.orderConfirmationModalTitle).toBeVisible();
+  303 |     await expect(ordersSel.orderConfirmationConfirmButton).toBeVisible();
+  304 |     await expect(ordersSel.orderConfirmationCancelButton).toBeVisible();
+  305 |     await expect(ordersSel.orderConfirmationCloseIcon).toBeVisible();
+  306 |   },
+  307 | 
+  308 |   async verifyOrderListRowBasics(orders: ReturnType<typeof ordersSelectors>, row: any) {
+  309 |     await expect(orders.deliveryDateCell(row)).toBeVisible();
+  310 |     const dateText = (await orders.deliveryDateCell(row).textContent())?.trim() || '';
+  311 |     expect(dateText).toMatch(/^\d+\s+\w+\s+\d{4}$|\d{1,2}\/\d{1,2}\/\d{4}/);
+  312 | 
+  313 |     await expect(orders.orderNrCell(row)).toBeVisible();
+  314 |     const nrText = (await orders.orderNrCell(row).textContent())?.trim() || '';
+  315 |     expect(nrText).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  316 | 
+  317 |     const loc = orders.locationCell(row);
+  318 |     await expect(loc).toBeVisible();
+  319 |     const locText = (await loc.textContent())?.trim() || '';
+  320 |     expect(locText).toBeTruthy();
+  321 | 
+  322 |     await expect(orders.viewDetailsButtonInRow(row)).toBeVisible();
+  323 |   },
+  324 | 
+  325 |   async scanFewRowsForReferenceDashAndAmountNA(orders: ReturnType<typeof ordersSelectors>, rowsToScan = 5) {
+  326 |     const rows = await orders.orderRows.all();
+  327 |     expect(rows.length).toBeGreaterThan(0);
+  328 | 
+  329 |     const scan = rows.slice(0, Math.min(rowsToScan, rows.length));
+  330 |     const statusRe = /(Open|Delivered|Invoiced|Cancelled|Released|Draft|N\/A)/i;
+  331 | 
+  332 |     let foundReferenceDash = false;
+  333 |     let foundAmountNA = false;
+  334 | 
+  335 |     for (const row of scan) {
+  336 |       await ordersVerification.verifyOrderListRowBasics(orders, row);
+  337 | 
+  338 |       const rowText = ((await row.textContent()) || '').replace(/\s+/g, ' ').trim();
+  339 | 
+  340 |       expect(rowText).toMatch(statusRe);
+  341 |       if (/\bN\/A\b/i.test(rowText)) foundAmountNA = true;
+  342 |       if (/(^|\s)-(\s|$)/.test(rowText)) foundReferenceDash = true;
+  343 |     }
+  344 | 
+  345 |     return { foundReferenceDash, foundAmountNA };
+  346 |   },
+  347 | 
+  348 |   async verifyStatusAndAmountOnDetails(orders: ReturnType<typeof ordersSelectors>) {
+  349 |     await expect(orders.statusValue).toBeVisible({ timeout: 20000 });
+  350 |     const statusText = ((await orders.statusValue.textContent()) || '').trim();
+  351 |     expect(statusText).toBeTruthy();
+  352 | 
+  353 |     await expect(orders.amountValue).toBeVisible({ timeout: 20000 });
+  354 |     const amountText = ((await orders.amountValue.textContent()) || '').trim();
+  355 |     expect(amountText).toBeTruthy();
+  356 | 
+  357 |     const looksZero = /^0([.,]0+)?$/.test(amountText) || /\b0([.,]00)?\b/.test(amountText);
+  358 |     if (looksZero) {
+  359 |       expect.soft(/N\/A/i.test(amountText)).toBeTruthy();
+  360 |     }
+  361 |   },
+  362 | 
+  363 |   // ADO TC:17700. Every row must satisfy the documented rules; there is no "rule not validated"
+  364 |   // outcome. The reference column is either a real reference or the "-" placeholder, the amount is
+  365 |   // either a real money value or "N/A" (and must be "N/A" whenever it is zero), and the status is
+  366 |   // one of the documented values.
+  367 |   async verifyOrdersListOverviewInfo(
+  368 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  369 |     page: Page,
+  370 |     opts?: { scanMaxRows?: number },
+  371 |   ) {
+  372 |     const scanMaxRows = opts?.scanMaxRows ?? 25;
+  373 | 
+  374 |     await expect(ordersSel.orderRows.first()).toBeVisible({ timeout: 20000 });
+  375 | 
+  376 |     const rows = await ordersSel.orderRows.all();
+  377 |     expect(rows.length).toBeGreaterThan(0);
+  378 | 
+  379 |     // Rows still on a temporary #NSO- id carry no F&O order number and no "View details" action -
+  380 |     // see firstProcessedOrderRow. Scanning them asserts columns the app deliberately leaves empty.
+  381 |     const scan: Locator[] = [];
+  382 |     for (const row of rows) {
+  383 |       if (scan.length >= scanMaxRows) break;
+  384 |       if (!/#NSO-/.test((await row.textContent()) || '')) scan.push(row);
+  385 |     }
+  386 |     expect(scan.length, 'Expected at least one F&O-processed order in the list').toBeGreaterThan(0);
+  387 | 
+  388 |     for (const row of scan) {
+  389 |       await expect(ordersSel.deliveryDateCell(row)).toBeVisible();
+  390 |       await expect(ordersSel.orderNrCell(row)).toBeVisible();
+  391 |       await expect(ordersSel.locationCell(row)).toBeVisible();
+  392 |       await expect(ordersSel.viewDetailsButtonInRow(row)).toBeVisible();
+  393 | 
+```

@@ -1,0 +1,224 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17302 - [Cancel order popup] confirmation popup before canceling order line
+- Location: playwright/specs/orders.spec.ts:961:7
+
+# Error details
+
+```
+Error: expect(received).toBeLessThan(expected)
+
+Expected: < 2
+Received:   2
+
+Call Log:
+- Timeout 10000ms exceeded while waiting on the predicate
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeovyVgnj
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeovyVgnj!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1   | import { expect, Page } from '@playwright/test';
+  2   | import { ordersSelectors } from '../../selectors/orders.selectors';
+  3   | import {
+  4   |   getProductRowByName,
+  5   |   getQtyInputInRow,
+  6   |   getShortProductName,
+  7   |   isElementVisible,
+  8   |   escapeRegExp,
+  9   |   getProductImageUrlFromApiItem,
+  10  |   getProductNameFromApiItem,
+  11  |   extractProductNameFromRowText,
+  12  | } from '../../helpers/orders.helpers';
+  13  | 
+  14  | export const ordersProducts = {
+  15  |   async deleteProductsFromOrderKeepingMin(
+  16  |     ordersSel: ReturnType<typeof ordersSelectors>,
+  17  |     page: Page,
+  18  |     minProductsToKeep = 1,
+  19  |   ) {
+  20  |     minProductsToKeep = Math.max(0, minProductsToKeep);
+  21  |     const deleteIcons = page.locator('span[aria-label="delete"]');
+  22  | 
+  23  |     while (true) {
+  24  |       const before = await deleteIcons.count();
+  25  | 
+  26  |       if (before <= minProductsToKeep) break;
+  27  | 
+  28  |       await deleteIcons.nth(before - 1).click();
+  29  | 
+  30  |       await expect(ordersSel.deleteOrderLineModal).toBeVisible({ timeout: 10000 });
+  31  |       await ordersSel.deleteOrderLineConfirmButton.click();
+  32  |       await expect(ordersSel.deleteOrderLineModal).toBeHidden({ timeout: 10000 });
+  33  | 
+> 34  |       await expect.poll(async () => await deleteIcons.count(), { timeout: 10000 }).toBeLessThan(before);
+      |                                                                                    ^ Error: expect(received).toBeLessThan(expected)
+  35  |     }
+  36  |   },
+  37  | 
+  38  |   async deleteProductLineByName(ordersSel: ReturnType<typeof ordersSelectors>, page: Page, productName: string) {
+  39  |     const row = getProductRowByName(ordersSel, page, productName);
+  40  |     await expect(row).toBeVisible({ timeout: 10000 });
+  41  | 
+  42  |     await row.locator('[aria-label="delete"]').click();
+  43  |     await expect(ordersSel.deleteOrderLineModal).toBeVisible({ timeout: 10000 });
+  44  |     await ordersSel.deleteOrderLineConfirmButton.click();
+  45  |     await expect(ordersSel.deleteOrderLineModal).toBeHidden({ timeout: 10000 });
+  46  | 
+  47  |     await expect(row).toBeHidden({ timeout: 10000 });
+  48  |   },
+  49  | 
+  50  |   async setQtyInExistingProductRowByName(
+  51  |     ordersSel: ReturnType<typeof ordersSelectors>,
+  52  |     page: Page,
+  53  |     productName: string,
+  54  |     qty: string,
+  55  |   ) {
+  56  |     const row = getProductRowByName(ordersSel, page, productName);
+  57  |     await expect(row).toBeVisible({ timeout: 10000 });
+  58  | 
+  59  |     const qtyInput = getQtyInputInRow(row);
+  60  |     await expect(qtyInput).toBeVisible();
+  61  | 
+  62  |     await qtyInput.fill(qty);
+  63  |     await qtyInput.blur();
+  64  |   },
+  65  | 
+  66  |   async clearQtyInExistingProductRowByName(
+  67  |     ordersSel: ReturnType<typeof ordersSelectors>,
+  68  |     page: Page,
+  69  |     productName: string,
+  70  |   ) {
+  71  |     await ordersProducts.setQtyInExistingProductRowByName(ordersSel, page, productName, '');
+  72  |   },
+  73  | 
+  74  |   async captureQuantityByProductName(
+  75  |     ordersSel: ReturnType<typeof ordersSelectors>,
+  76  |     page: Page,
+  77  |     productName: string,
+  78  |   ): Promise<string> {
+  79  |     const row = getProductRowByName(ordersSel, page, productName);
+  80  |     await expect(row).toBeVisible({ timeout: 10000 });
+  81  | 
+  82  |     const qtyInput = getQtyInputInRow(row);
+  83  |     await expect(qtyInput).toBeVisible();
+  84  | 
+  85  |     return await qtyInput.inputValue();
+  86  |   },
+  87  | 
+  88  |   async changeQuantityByProductName(
+  89  |     ordersSel: ReturnType<typeof ordersSelectors>,
+  90  |     page: Page,
+  91  |     productName: string,
+  92  |     originalQty: string,
+  93  |   ) {
+  94  |     const row = getProductRowByName(ordersSel, page, productName);
+  95  |     await expect(row).toBeVisible({ timeout: 10000 });
+  96  | 
+  97  |     const qtyInput = getQtyInputInRow(row);
+  98  |     await expect(qtyInput).toBeVisible();
+  99  | 
+  100 |     const newQty = String(Math.floor(Math.random() * 20) + 1);
+  101 | 
+  102 |     await qtyInput.fill(newQty);
+  103 |     await qtyInput.blur();
+  104 |   },
+  105 | 
+  106 |   async fillQtyInProductRowByName(
+  107 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  108 |     page: Page,
+  109 |     productName: string,
+  110 |     qty: string,
+  111 |     previousQtyInputsCount: number,
+  112 |   ) {
+  113 |     const row = getProductRowByName(ordersSel, page, productName);
+  114 |     const qtyInput = getQtyInputInRow(row);
+  115 | 
+  116 |     // A product added from the modal is a client-side row until Save. While F&O still syncs the order, an SSE
+  117 |     // push makes Order details refetch it, which re-initialises the edit form and drops that row - before the
+  118 |     // quantity is typed or right after (17302, 17664, 19384, 19385). If the row is gone, add the product once more.
+  119 |     // The last attempt keeps the original assertions, so a product that cannot be added still fails here.
+  120 |     for (let attempt = 1; attempt <= 2; attempt++) {
+  121 |       const lastAttempt = attempt === 2;
+  122 | 
+  123 |       // Only a dropped row needs the product added again; a row that is still there just gets its quantity again
+  124 |       // (re-adding it would not work anyway - the modal disables products already on the order).
+  125 |       if (attempt > 1 && (await row.count()) === 0) {
+  126 |         previousQtyInputsCount = await ordersSel.productQtyInputs.count();
+  127 |         await ordersProducts.openAddProductModal(ordersSel);
+  128 |         await ordersProducts.addProductFromModalByName(ordersSel, page, productName);
+  129 |       }
+  130 | 
+  131 |       await page.waitForTimeout(500);
+  132 |       if ((await row.count()) === 0) {
+  133 |         const appeared = await expect
+  134 |           .poll(async () => await ordersSel.productQtyInputs.count(), { timeout: 10000 })
+```

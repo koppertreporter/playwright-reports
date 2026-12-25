@@ -1,0 +1,293 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:14210 - [Cancellation] Check if multiple orders are deleted from Order Details when entering Zero/Removing quantities
+- Location: playwright/specs/orders.spec.ts:216:7
+
+# Error details
+
+```
+Error: locator.click: Error: strict mode violation: getByText('Addit/2,5l/NL').first().locator('xpath=ancestor::*[.//input[@inputmode="numeric" or @type="number" or (@type="text" and @inputmode="numeric")] and .//*[@aria-label="delete"]][1]').locator('[aria-label="delete"]') resolved to 4 elements:
+    1) <span role="img" tabindex="-1" aria-label="delete" class="anticon anticon-delete">…</span> aka getByRole('img', { name: 'delete' }).first()
+    2) <span role="img" tabindex="-1" aria-label="delete" class="anticon anticon-delete">…</span> aka getByRole('img', { name: 'delete' }).nth(1)
+    3) <span role="img" tabindex="-1" aria-label="delete" class="anticon anticon-delete">…</span> aka getByRole('img', { name: 'delete' }).nth(2)
+    4) <span role="img" tabindex="-1" aria-label="delete" class="anticon anticon-delete">…</span> aka getByRole('img', { name: 'delete' }).nth(3)
+
+Call log:
+  - waiting for getByText('Addit/2,5l/NL').first().locator('xpath=ancestor::*[.//input[@inputmode="numeric" or @type="number" or (@type="text" and @inputmode="numeric")] and .//*[@aria-label="delete"]][1]').locator('[aria-label="delete"]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: 4Innovations Horti B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeRnKJWXb
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeRnKJWXb!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  161 | 
+  162 |     await ordersPage.findOrderInList(page, orderData);
+  163 |     await ordersPage.verifyProductSavedInDetailsByName(orders, page, product_02);
+  164 |   });
+  165 | 
+  166 |   test(`TC:13419 - [Order Note] Check user can add order note in Order Details`, async ({ loginPage, page }) => {
+  167 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  168 |     userIdsToDelete.push(user.userId);
+  169 |     await ordersPage.navigateToOrdersListDirectly(loginPage, page, orders);
+  170 | 
+  171 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  172 |     await ordersPage.findOrderInList(page, orderData);
+  173 | 
+  174 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  175 | 
+  176 |     await ordersPage.verifyOrderNoteEditFormInitialState(orders);
+  177 |     await ordersPage.testOrderNoteEmptyStateBehavior(orders, page);
+  178 |     await ordersPage.testOrderNoteWithVariousTextInputs(orders, page);
+  179 |   });
+  180 | 
+  181 |   test(`TC:13420 - [Order Note] Check user can edit order note in Order details before deadline has passed`, async ({
+  182 |     loginPage,
+  183 |     page,
+  184 |   }) => {
+  185 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  186 |     userIdsToDelete.push(user.userId);
+  187 |     await ordersPage.navigateToOrdersListDirectly(loginPage, page, orders);
+  188 | 
+  189 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  190 |     await ordersPage.findOrderInList(page, orderData);
+  191 | 
+  192 |     const orderNumber = (await orders.orderNumberValue.textContent())?.trim() || '';
+  193 |     expect(orderNumber).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  194 | 
+  195 |     await ordersPage.verifyInitialOrderDetailsState(orders);
+  196 | 
+  197 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  198 |     await ordersPage.createInitialOrderNote(orders, page);
+  199 | 
+  200 |     await ordersPage.reopenOrderDetailsForEditing(orders, page, orderNumber);
+  201 |     await ordersPage.testCategoryChangeWithTextPreservation(orders, page);
+  202 | 
+  203 |     await ordersPage.reopenOrderDetailsForEditing(orders, page, orderNumber);
+  204 |     await ordersPage.verifyOrderNoteEditingCapabilities(orders, page);
+  205 | 
+  206 |     const existingText = await orders.orderNoteTextarea.inputValue();
+  207 |     const modifiedText = existingText + ' - edited';
+  208 |     await orders.orderNoteTextarea.fill(modifiedText);
+  209 |     await orders.saveButton.click();
+  210 |     await page.waitForLoadState('domcontentloaded');
+  211 |     await ordersPage.handleConfirmationModal(page, orders);
+  212 | 
+  213 |     await ordersPage.navigateToPlannerToCheckOrderNote(orders, page, corpnav);
+  214 |   });
+  215 | 
+  216 |   test(`TC:14210 - [Cancellation] Check if multiple orders are deleted from Order Details when entering Zero/Removing quantities`, async ({
+  217 |     loginPage,
+  218 |     page,
+  219 |   }) => {
+  220 |     const user = await ordersPage.setupUserWithEnterpriseAccess(page, corpnav);
+  221 |     userIdsToDelete.push(user.userId);
+  222 | 
+  223 |     await ordersPage.gotoHomepageAndAcceptCookies(page);
+  224 |     await ordersPage.navigateToOrdersListDirectly(loginPage, page, orders);
+  225 | 
+  226 |     const orderData = await ordersPage.createOrderWithUniqueData(orders, page);
+  227 |     await ordersPage.findOrderInList(page, orderData);
+  228 | 
+  229 |     const orderNumber = (await orders.orderNumberValue.textContent())?.trim() || '';
+  230 |     expect(orderNumber).toMatch(/^#[A-Z0-9]+-SO\d+$/);
+  231 | 
+  232 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  233 | 
+  234 |     await ordersPage.deleteProductsFromOrderKeepingMin(orders, page, 0);
+  235 | 
+  236 |     const c0 = await orders.productQtyInputs.count();
+  237 |     await ordersPage.openAddProductModal(orders);
+  238 |     const product1 = await ordersPage.addAnyProductFromModal(orders, page);
+  239 |     await ordersPage.fillQtyInProductRowByName(orders, page, product1, '5', c0);
+  240 | 
+  241 |     const c1 = await orders.productQtyInputs.count();
+  242 |     await ordersPage.openAddProductModal(orders);
+  243 |     const product2 = await ordersPage.addAnyProductFromModal(orders, page);
+  244 |     await ordersPage.fillQtyInProductRowByName(orders, page, product2, '6', c1);
+  245 | 
+  246 |     const c2 = await orders.productQtyInputs.count();
+  247 |     await ordersPage.openAddProductModal(orders);
+  248 |     const product3 = await ordersPage.addAnyProductFromModal(orders, page);
+  249 |     await ordersPage.fillQtyInProductRowByName(orders, page, product3, '7', c2);
+  250 | 
+  251 |     await orders.saveButton.click();
+  252 |     await ordersPage.verifyOrderConfirmationModalStructure(orders, page);
+  253 |     await orders.orderConfirmationConfirmButton.click();
+  254 |     await expect(orders.successMessage).toBeVisible({ timeout: 10000 });
+  255 | 
+  256 |     await ordersPage.openOrderFromListByNumber(orders, page, orderNumber);
+  257 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  258 | 
+  259 |     const productRow = getProductRowByName(orders, page, product1);
+  260 |     await expect(productRow).toBeVisible();
+> 261 |     await productRow.locator('[aria-label="delete"]').click();
+      |                                                       ^ Error: locator.click: Error: strict mode violation: getByText('Addit/2,5l/NL').first().locator('xpath=ancestor::*[.//input[@inputmode="numeric" or @type="number" or (@type="text" and @inputmode="numeric")] and .//*[@aria-label="delete"]][1]').locator('[aria-label="delete"]') resolved to 4 elements:
+  262 | 
+  263 |     await expect(orders.deleteOrderLineModal).toBeVisible();
+  264 | 
+  265 |     await orders.deleteOrderLineConfirmButton.click();
+  266 |     await expect(orders.deleteOrderLineModal).toBeHidden();
+  267 |     await expect(orders.saveButton).toBeEnabled();
+  268 | 
+  269 |     await page.reload();
+  270 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  271 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  272 |     await expect(orders.productQtyInputs.first()).toBeVisible({ timeout: 15000 });
+  273 |     await ordersPage.verifyQuantityEqualsByProductName(orders, page, product1, '5');
+  274 | 
+  275 |     const product1Row = getProductRowByName(orders, page, product1);
+  276 |     await expect(product1Row).toBeVisible();
+  277 |     await product1Row.locator('[aria-label="delete"]').click();
+  278 |     await expect(orders.deleteOrderLineModal).toBeVisible();
+  279 |     await orders.deleteOrderLineConfirmButton.click();
+  280 |     await expect(orders.deleteOrderLineModal).toBeHidden();
+  281 |     await expect(orders.saveButton).toBeEnabled();
+  282 |     await orders.saveButton.click();
+  283 |     await ordersPage.verifyOrderConfirmationModalStructure(orders, page);
+  284 |     await orders.orderConfirmationConfirmButton.click();
+  285 |     await expect(orders.successMessage).toBeVisible({ timeout: 10000 });
+  286 | 
+  287 |     await page.reload();
+  288 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  289 | 
+  290 |     await expect(orders.orderLogButton).toBeVisible();
+  291 |     await orders.orderLogButton.click();
+  292 | 
+  293 |     await expect(orders.orderLogGrid).toBeVisible({ timeout: 10000 });
+  294 | 
+  295 |     await page.goBack();
+  296 |     await expect(orders.orderDetailsPageTitle).toBeVisible();
+  297 | 
+  298 |     await expect(corpnav.order).toBeVisible();
+  299 |     await corpnav.order.click();
+  300 |     await orders.plannerMenuItem.waitFor({ state: 'visible', timeout: 10000 });
+  301 |     await orders.plannerMenuItem.click();
+  302 |     await page.waitForLoadState('domcontentloaded');
+  303 |     expect(page.url()).toContain(urls.planner);
+  304 | 
+  305 |     await expect(page.locator('h2.ant-typography', { hasText: 'Planner' })).toBeVisible({ timeout: 10000 });
+  306 | 
+  307 |     await page.goto(urls.orderList);
+  308 |     await expect(orders.pageTitle).toBeVisible();
+  309 |     await ordersPage.openOrderFromListByNumber(orders, page, orderNumber);
+  310 |     await ordersPage.enterEditModeFromDetails(orders, page);
+  311 | 
+  312 |     await ordersPage.setQtyInExistingProductRowByName(orders, page, product2, '0');
+  313 | 
+  314 |     await ordersPage.clearQtyInExistingProductRowByName(orders, page, product3);
+  315 | 
+  316 |     await expect(orders.saveButton).toBeEnabled();
+  317 |     await orders.saveButton.click();
+  318 | 
+  319 |     const deletingModalAppeared = await ordersPage.waitForDeletingQuantitiesModalIfPresent(orders, page, 5000);
+  320 |     if (deletingModalAppeared) {
+  321 |       await ordersPage.confirmDeletingQuantitiesModalIfPresent(orders, page);
+  322 |     }
+  323 | 
+  324 |     const confirmModalVisible = await orders.orderConfirmationModalTitle.isVisible().catch(() => false);
+  325 |     if (confirmModalVisible) {
+  326 |       await orders.orderConfirmationConfirmButton.click();
+  327 |     }
+  328 | 
+  329 |     await expect(orders.successMessage).toBeVisible({ timeout: 15000 });
+  330 | 
+  331 |     await page.waitForLoadState('domcontentloaded');
+  332 | 
+  333 |     // An order whose last quantity is removed is deleted, not marked Cancelled - the details page keeps
+  334 |     // showing the stale "Open" chip with an empty product table until F&O has processed the removal, and
+  335 |     // GET /ordering/orders/<number> then answers 404. So the check is that the order leaves the list.
+  336 |     if (await orders.editButton.isVisible({ timeout: 20000 }).catch(() => false)) {
+  337 |       expect(await orders.editButton.isDisabled(), 'Edit must be disabled once the order holds no lines').toBe(true);
+  338 |     }
+  339 | 
+  340 |     await expect
+  341 |       .poll(
+  342 |         async () => {
+  343 |           // Search it in rather than trusting its absence from the list's visible weeks - an order
+  344 |           // outside that window is missing from the page whether or not it still exists.
+  345 |           const row = await ordersPage.showOrderRowByNumber(page, orders, orderNumber);
+  346 | 
+  347 |           return await row.isVisible().catch(() => false);
+  348 |         },
+  349 |         {
+  350 |           message: `Order ${orderNumber} should be gone from the list once all its quantities were removed`,
+  351 |           timeout: 180000,
+  352 |           intervals: [10000],
+  353 |         },
+  354 |       )
+  355 |       .toBe(false);
+  356 | 
+  357 |     await corpnav.order.click();
+  358 |     await orders.plannerMenuItem.waitFor({ state: 'visible', timeout: 10000 });
+  359 |     await orders.plannerMenuItem.click();
+  360 |     await page.waitForLoadState('domcontentloaded');
+  361 |     expect(page.url()).toContain(urls.planner);
+```

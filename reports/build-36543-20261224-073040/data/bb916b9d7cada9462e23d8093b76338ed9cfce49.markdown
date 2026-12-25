@@ -1,0 +1,299 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: emailNotifications.spec.ts >> Email Notifications >> TC:13666 - User can opt out from ordering emails via My Profile
+- Location: playwright/specs/emailNotifications.spec.ts:109:7
+
+# Error details
+
+```
+Error: expect(received).toContain(expected) // indexOf
+
+Matcher error: received value must not be null nor undefined
+
+Received has value: null
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: BIOTEC WATER SOLUTIONS SAPI DE CV
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeqdWiagJ
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeqdWiagJ!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e56]: Overview
+          - generic [ref=e58]: Spot trends and access your advisor's insights
+          - img [ref=e60]
+        - generic [ref=e62] [cursor=pointer]:
+          - img [ref=e64]
+          - generic [ref=e67]: Order
+          - generic [ref=e69]: View, place and manage orders
+          - img [ref=e71]
+        - generic [ref=e73] [cursor=pointer]:
+          - img [ref=e75]
+          - generic [ref=e79]: Knowledge
+          - generic [ref=e81]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Scout
+          - generic [ref=e91]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e93]
+        - generic [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Organization
+          - generic [ref=e101]: Manage team members and their access to locations
+          - img [ref=e103]
+        - generic [ref=e105] [cursor=pointer]:
+          - img [ref=e107]
+          - generic [ref=e112]: Admin
+          - generic [ref=e114]: Manage user access, settings and Koppert One configurations
+          - img [ref=e116]
+  - button "Feedback" [ref=e118] [cursor=pointer]:
+    - generic [ref=e120]: Feedback
+```
+
+# Test source
+
+```ts
+  28  |   let loginPageSelectors: ReturnType<typeof loginSelectors>;
+  29  |   let corpnav: ReturnType<typeof corpnavSelectors>;
+  30  |   let userPreferences: ReturnType<typeof userProfileSelectors>;
+  31  |   let planner: ReturnType<typeof plannerSelectors>;
+  32  |   let orders: ReturnType<typeof ordersSelectors>;
+  33  |   let general: ReturnType<typeof generalSelectors>;
+  34  |   let admin: ReturnType<typeof adminSelectors>;
+  35  |   const userIdsToDelete: string[] = [];
+  36  | 
+  37  |   test.beforeEach(async ({ page }) => {
+  38  |     loginPageSelectors = loginSelectors(page);
+  39  |     corpnav = corpnavSelectors(page);
+  40  |     userPreferences = userProfileSelectors(page);
+  41  |     planner = plannerSelectors(page);
+  42  |     orders = ordersSelectors(page);
+  43  |     general = generalSelectors(page);
+  44  |     admin = adminSelectors(page);
+  45  |   });
+  46  | 
+  47  |   test.afterEach(async ({ page }) => {
+  48  |     await cleanupUsers(page, userIdsToDelete);
+  49  |   });
+  50  | 
+  51  |   const setOrderUpdatesSubscribed = emailPreferencesPage.setOrderUpdatesSubscribed;
+  52  |   const setVisitReportSubscribed = emailPreferencesPage.setVisitReportSubscribed;
+  53  |   const selectLanguage = emailPreferencesPage.selectLanguage;
+  54  | 
+  55  |   // Phrases that only appear in one locale's visit-report template. Compared against the mail body with
+  56  |   // markup, entities and diacritics stripped, so an accented or entity-encoded source still matches.
+  57  |   // They are deliberately whole template sentences rather than bare nouns: the report title is echoed in
+  58  |   // the body, so a short marker like "visit report" matches any report whose title happens to contain it.
+  59  |   const visitReportLanguageMarkers = {
+  60  |     en: ['new visit report'],
+  61  |     fr: ['nouveau rapport de visite'],
+  62  |     pt: ['novo relatorio de visita'],
+  63  |   } as const;
+  64  | 
+  65  |   function normalizeEmailBody(body: string): string {
+  66  |     return body
+  67  |       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  68  |       .replace(/<[^>]+>/g, ' ')
+  69  |       .replace(/&nbsp;/gi, ' ')
+  70  |       .replace(/&amp;/gi, '&')
+  71  |       .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+  72  |       .normalize('NFD')
+  73  |       .replace(/[̀-ͯ]/g, '')
+  74  |       .replace(/\s+/g, ' ')
+  75  |       .toLowerCase();
+  76  |   }
+  77  | 
+  78  |   function expectEmailLanguage(body: string, language: keyof typeof visitReportLanguageMarkers, who: string) {
+  79  |     const text = normalizeEmailBody(body);
+  80  |     console.log(`[${who}] normalized email body: ${text.slice(0, 800)}`);
+  81  | 
+  82  |     const expected = visitReportLanguageMarkers[language];
+  83  |     expect(
+  84  |       expected.some((marker) => text.includes(marker)),
+  85  |       `${who}: email body should contain a "${language}" phrase (one of ${expected.join(', ')})`,
+  86  |     ).toBe(true);
+  87  | 
+  88  |     for (const [other, markers] of Object.entries(visitReportLanguageMarkers)) {
+  89  |       if (other === language) continue;
+  90  |       for (const marker of markers) {
+  91  |         expect(text, `${who}: email body should not contain the "${other}" phrase "${marker}"`).not.toContain(marker);
+  92  |       }
+  93  |     }
+  94  |   }
+  95  | 
+  96  |   // Every test below that counts order-update emails works on BIOTEC WATER SOLUTIONS (00e3a55f), which no
+  97  |   // other spec orders in. An order-update email goes to every subscribed user of the enterprise, so two such
+  98  |   // tests running at once read each other's emails: they live in this one file, which Playwright runs in a
+  99  |   // single worker, one test after another. TC:13666 and TC:13667 moved here from userProfileChanges.spec.ts.
+  100 |   async function navigateToEmailPreferences(loginPage, page, corpnav, userPreferences) {
+  101 |     await loginPage.goToURL(urls.myProfile);
+  102 |     await page.waitForLoadState('domcontentloaded');
+  103 |     await expect(userPreferences.emailPreferences.tab).toBeVisible();
+  104 |     await userPreferences.emailPreferences.tab.click();
+  105 |     await page.waitForLoadState('domcontentloaded');
+  106 |     await expect(userPreferences.emailPreferences.visitReportCheckbox).toBeVisible();
+  107 |   }
+  108 | 
+  109 |   test('TC:13666 - User can opt out from ordering emails via My Profile', async ({ loginPage, page }) => {
+  110 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  111 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  112 |     await addUserToEnterprise(enterpriseId, user.userId);
+  113 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  114 |     const expectedOrderUpdateText = 'have been updated';
+  115 |     userIdsToDelete.push(user.userId);
+  116 | 
+  117 |     await login({ page, acceptCookies: true });
+  118 |     await login({ page, acceptCookies: true, email: user.email, password: user.password });
+  119 | 
+  120 |     await acceptOrdersTermsAndConditions();
+  121 |     await authRefresh(page);
+  122 |     await createOrder(undefined, enterpriseId);
+  123 |     await authRefresh(page);
+  124 |     await addFirstOrderDoneFlagToUsersMetadata();
+  125 |     await authRefresh(page);
+  126 | 
+  127 |     const initialOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+> 128 |     expect(initialOrderEmail).toContain(expectedOrderUpdateText);
+      |                               ^ Error: expect(received).toContain(expected) // indexOf
+  129 | 
+  130 |     await navigateToEmailPreferences(loginPage, page, corpnav, userPreferences);
+  131 |     await emailPreferencesPage.setOrderUpdatesSubscribed(page, userPreferences, false);
+  132 | 
+  133 |     await createOrder(undefined, enterpriseId);
+  134 |     await page.waitForTimeout(60000);
+  135 | 
+  136 |     const emailCountAfterOptOut = await emailHelper.getEmailCountBySubject(user.email, orderUpdateSubject);
+  137 |     expect(emailCountAfterOptOut).toBe(1);
+  138 |   });
+  139 | 
+  140 |   test('TC:13667 - User can unsubscribe from ordering emails when logged in', async ({ loginPage, page }) => {
+  141 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  142 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  143 |     await addUserToEnterprise(enterpriseId, user.userId);
+  144 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  145 |     const expectedOrderUpdateText = 'have been updated';
+  146 |     userIdsToDelete.push(user.userId);
+  147 | 
+  148 |     await login({ page, acceptCookies: false, email: user.email, password: user.password });
+  149 | 
+  150 |     await acceptOrdersTermsAndConditions();
+  151 |     await authRefresh(page);
+  152 |     await createOrder(undefined, enterpriseId);
+  153 |     await authRefresh(page);
+  154 |     await addFirstOrderDoneFlagToUsersMetadata();
+  155 |     await authRefresh(page);
+  156 | 
+  157 |     const firstOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+  158 |     expect(firstOrderEmail).toContain(expectedOrderUpdateText);
+  159 | 
+  160 |     const unsubscribeLink = emailHelper.getUnsubscribeLink(firstOrderEmail);
+  161 |     expect(unsubscribeLink).not.toBeNull();
+  162 | 
+  163 |     await restoreSession(page, getRefreshToken());
+  164 | 
+  165 |     await page.goto(unsubscribeLink);
+  166 |     await page.waitForLoadState('domcontentloaded');
+  167 |     await expect(page).toHaveURL(/.*apps\/my-profile.*/);
+  168 |     await expect(userPreferences.emailPreferences.tab).toBeVisible();
+  169 |     await userPreferences.emailPreferences.tab.click();
+  170 |     await expect(userPreferences.emailPreferences.orderUpdatesControl).toBeVisible();
+  171 | 
+  172 |     await emailPreferencesPage.setOrderUpdatesSubscribed(page, userPreferences, false);
+  173 | 
+  174 |     await createOrder(undefined, enterpriseId);
+  175 |     await page.waitForTimeout(60000);
+  176 | 
+  177 |     const finalEmailCount = await emailHelper.getEmailCountBySubject(user.email, orderUpdateSubject);
+  178 |     expect(finalEmailCount).toBe(1);
+  179 |   });
+  180 | 
+  181 |   test('TC:13670 - [Ordering Emails Opt-out] Check that user can unsubscribe from email when the user is NOT logged in', async ({
+  182 |     page,
+  183 |   }) => {
+  184 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  185 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  186 |     const expectedOrderUpdateText = 'have been updated';
+  187 | 
+  188 |     const user = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  189 |     await addUserToEnterprise(enterpriseId, user.userId);
+  190 |     userIdsToDelete.push(user.userId);
+  191 | 
+  192 |     await login({ page, acceptCookies: true });
+  193 |     await login({ page, acceptCookies: true, email: user.email, password: user.password });
+  194 | 
+  195 |     await acceptOrdersTermsAndConditions();
+  196 |     await authRefresh(page);
+  197 |     await createOrder(undefined, enterpriseId);
+  198 |     // createOrder revokes the current access token, so refresh before the next authenticated API call
+  199 |     await authRefresh(page);
+  200 |     await addFirstOrderDoneFlagToUsersMetadata();
+  201 |     await authRefresh(page);
+  202 | 
+  203 |     const firstOrderEmail = await emailHelper.getLetter(user.email, orderUpdateSubject);
+  204 |     expect(firstOrderEmail, 'Expected to receive order update email').toBeTruthy();
+  205 |     expect(firstOrderEmail, 'Expected email to contain order update text').toContain(expectedOrderUpdateText);
+  206 | 
+  207 |     const unsubscribeLink = emailHelper.getUnsubscribeLink(firstOrderEmail);
+  208 |     expect(unsubscribeLink, 'Expected to find unsubscribe link in email').not.toBeNull();
+  209 | 
+  210 |     await corpnav.userIcon.click();
+  211 |     await corpnav.logoutBtn.click();
+  212 |     await page.waitForLoadState('domcontentloaded');
+  213 |     await expect(page).toHaveURL(/.*login.*/);
+  214 | 
+  215 |     await page.goto(unsubscribeLink || '');
+  216 |     await page.waitForLoadState('domcontentloaded');
+  217 | 
+  218 |     await expect(page, 'User should be redirected to login page').toHaveURL(/.*login.*/);
+  219 |     await expect(loginPageSelectors.emailField, 'Login form should be visible').toBeVisible();
+  220 |     await expect(loginPageSelectors.passwordField, 'Password field should be visible').toBeVisible();
+  221 | 
+  222 |     await loginPageSelectors.emailField.fill(user.email);
+  223 |     await loginPageSelectors.passwordField.fill(user.password);
+  224 |     await loginPageSelectors.loginBtn.click();
+  225 | 
+  226 |     await page.waitForLoadState('domcontentloaded');
+  227 |     await expect(page, 'User should be redirected to My Profile page').toHaveURL(/.*apps\/my-profile.*/);
+  228 | 
+```

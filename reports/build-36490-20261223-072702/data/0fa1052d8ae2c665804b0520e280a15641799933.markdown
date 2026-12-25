@@ -1,0 +1,239 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: orders.spec.ts >> Orders >> TC:17664 - [Cancellation] zero cannot be entered during order editing when adding a new product
+- Location: playwright/specs/orders.spec.ts:1159:7
+
+# Error details
+
+```
+Error: expect(locator).toBeEnabled() failed
+
+Locator:  locator('[role="dialog"]').filter({ hasText: /Select products|Add product/i }).locator('label').filter({ has: locator('input[type="checkbox"]') }).filter({ hasText: /Addit\/2,5l\/NL/i }).first().locator('input[type="checkbox"]').first()
+Expected: enabled
+Received: disabled
+Timeout:  40000ms
+
+Call log:
+  - Expect "toBeEnabled" with timeout 40000ms
+  - waiting for locator('[role="dialog"]').filter({ hasText: /Select products|Add product/i }).locator('label').filter({ has: locator('input[type="checkbox"]') }).filter({ hasText: /Addit\/2,5l\/NL/i }).first().locator('input[type="checkbox"]').first()
+    82 × locator resolved to <input disabled value="10170" type="checkbox" class="ant-checkbox-input" data-testid="add-product-checkbox:10170"/>
+       - unexpected value "disabled"
+
+```
+
+```yaml
+- checkbox "Addit/2,5l/NL - 10170" [checked] [disabled]
+```
+
+# Test source
+
+```ts
+  204 |       .toBeVisible()
+  205 |       .then(() => true)
+  206 |       .catch(() => false);
+  207 | 
+  208 |     if (tooltipAppeared) {
+  209 |       const tooltipText = await ordersSel.tooltip.textContent();
+  210 |       expect(tooltipText).toBeTruthy();
+  211 |     }
+  212 | 
+  213 |     await label.click({ force: true }).catch(() => {});
+  214 |     expect(await checkbox.isChecked()).toBeTruthy();
+  215 |   },
+  216 | 
+  217 |   async searchInAddProductModal(ordersSel: ReturnType<typeof ordersSelectors>, page: Page, text: string) {
+  218 |     const q = (text || '').trim();
+  219 |     await expect(ordersSel.productModalSearchInput).toBeVisible({ timeout: 10000 });
+  220 |     await ordersSel.productModalSearchInput.fill(q);
+  221 |     await page.waitForTimeout(400);
+  222 |   },
+  223 | 
+  224 |   async clearSearchInAddProductModal(ordersSel: ReturnType<typeof ordersSelectors>, page: Page) {
+  225 |     await expect(ordersSel.productModalSearchInput).toBeVisible({ timeout: 10000 });
+  226 |     await ordersSel.productModalSearchInput.fill('');
+  227 |     await page.waitForTimeout(300);
+  228 |   },
+  229 | 
+  230 |   async expectProductVisibleInAddModal(ordersSel: ReturnType<typeof ordersSelectors>, page: Page, productName: string) {
+  231 |     const shortName = getShortProductName(productName);
+  232 |     const label = ordersSel.productModalProductLabels.filter({ hasText: shortName }).first();
+  233 |     await expect(label, `Expected product "${shortName}" to be visible in Add product modal`).toBeVisible({
+  234 |       timeout: 10000,
+  235 |     });
+  236 |   },
+  237 | 
+  238 |   async expectProductNotVisibleInAddModal(
+  239 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  240 |     page: Page,
+  241 |     productName: string,
+  242 |   ) {
+  243 |     const shortName = getShortProductName(productName);
+  244 |     const label = ordersSel.productModalProductLabels.filter({ hasText: shortName }).first();
+  245 |     await expect(label, `Expected product "${shortName}" to be hidden in Add product modal`).toBeHidden({
+  246 |       timeout: 10000,
+  247 |     });
+  248 |   },
+  249 | 
+  250 |   async expectProductCheckboxStateInAddModal(
+  251 |     ordersSel: ReturnType<typeof ordersSelectors>,
+  252 |     page: Page,
+  253 |     productName: string,
+  254 |     expected: { checked?: boolean; disabled?: boolean },
+  255 |   ) {
+  256 |     const shortName = getShortProductName(productName);
+  257 |     const label = ordersSel.productModalProductLabels.filter({ hasText: shortName }).first();
+  258 |     await expect(label).toBeVisible({ timeout: 10000 });
+  259 | 
+  260 |     const checkbox = label.locator('input[type="checkbox"]').first();
+  261 |     await expect(checkbox).toBeVisible({ timeout: 10000 });
+  262 | 
+  263 |     if (typeof expected.disabled === 'boolean') {
+  264 |       if (expected.disabled) await expect(checkbox).toBeDisabled();
+  265 |       else await expect(checkbox).toBeEnabled();
+  266 |     }
+  267 | 
+  268 |     if (typeof expected.checked === 'boolean') {
+  269 |       const isChecked = await checkbox.isChecked().catch(() => false);
+  270 |       expect(isChecked).toBe(expected.checked);
+  271 |     }
+  272 |   },
+  273 | 
+  274 |   async getAnyExistingProductNameFromOrder(ordersSel: ReturnType<typeof ordersSelectors>, page: Page): Promise<string> {
+  275 |     await expect(ordersSel.productQtyInputsEditable.first()).toBeVisible({ timeout: 20000 });
+  276 | 
+  277 |     const row = ordersSel.productEditableRows.first();
+  278 |     await expect(row).toBeVisible({ timeout: 20000 });
+  279 | 
+  280 |     const raw = ((await row.textContent()) || '').trim();
+  281 |     const name = extractProductNameFromRowText(raw);
+  282 | 
+  283 |     expect(name, `Could not extract product name from row text: "${raw}"`).toBeTruthy();
+  284 |     return name;
+  285 |   },
+  286 | 
+  287 |   async openAddProductModal(orders: ReturnType<typeof ordersSelectors>) {
+  288 |     await orders.addProductButton.click();
+  289 |     await expect(orders.productModal).toBeVisible({ timeout: 20000 });
+  290 |   },
+  291 | 
+  292 |   async addProductFromModalByName(orders: ReturnType<typeof ordersSelectors>, page: Page, productName: string) {
+  293 |     const short = getShortProductName(productName);
+  294 | 
+  295 |     await orders.productModalSearchInput.fill(short);
+  296 |     await page.waitForTimeout(300);
+  297 | 
+  298 |     const label = orders.productModalProductLabels.filter({ hasText: new RegExp(escapeRegExp(short), 'i') }).first();
+  299 |     await expect(label).toBeVisible({ timeout: 10000 });
+  300 | 
+  301 |     const cb = label.locator('input[type="checkbox"]').first();
+  302 |     const cbVisible = await cb.isVisible().catch(() => false);
+  303 |     if (cbVisible) {
+> 304 |       await expect(cb).toBeEnabled();
+      |                        ^ Error: expect(locator).toBeEnabled() failed
+  305 |       const checked = await cb.isChecked().catch(() => false);
+  306 |       if (!checked) await label.click();
+  307 |     } else {
+  308 |       await label.click();
+  309 |     }
+  310 | 
+  311 |     await orders.productAddButton.click();
+  312 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  313 |   },
+  314 | 
+  315 |   async addAnyProductFromModal(orders: ReturnType<typeof ordersSelectors>, page: Page): Promise<string> {
+  316 |     const label = orders.productModalUncheckedProducts.first();
+  317 |     await expect(label).toBeVisible({ timeout: 20000 });
+  318 | 
+  319 |     const productName = ((await label.textContent()) || '').replace(/\s+/g, ' ').trim();
+  320 |     await label.click();
+  321 | 
+  322 |     await orders.productAddButton.click();
+  323 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  324 | 
+  325 |     return productName;
+  326 |   },
+  327 | 
+  328 |   // The modal lists every product whatever the order's delivery date, and one that cannot be delivered
+  329 |   // by then is still added - with a readonly quantity and Save disabled. Pick, among the products not
+  330 |   // yet on the order, the first the order form will accept (see isProductOrderableOn). Each checkbox
+  331 |   // carries the product id in its testid, so the choice is made against ids, not names.
+  332 |   async addOrderableProductFromModal(
+  333 |     orders: ReturnType<typeof ordersSelectors>,
+  334 |     page: Page,
+  335 |     orderableProductIds: string[],
+  336 |   ): Promise<string> {
+  337 |     await expect(orders.productModalUncheckedProducts.first()).toBeVisible({ timeout: 20000 });
+  338 | 
+  339 |     const orderable = new Set(orderableProductIds);
+  340 |     const uncheckedIds = await orders.productModalUncheckedProducts
+  341 |       .locator('input[type="checkbox"]')
+  342 |       .evaluateAll((inputs) =>
+  343 |         inputs.map((input) => (input.getAttribute('data-testid') || '').replace('add-product-checkbox:', '')),
+  344 |       );
+  345 |     const productId = uncheckedIds.find((id) => orderable.has(id));
+  346 |     if (!productId) {
+  347 |       throw new Error(
+  348 |         `None of the ${uncheckedIds.length} products offered by the Add product modal can be ordered for this ` +
+  349 |           `order's delivery date (${orderable.size} orderable in the catalog)`,
+  350 |       );
+  351 |     }
+  352 | 
+  353 |     const label = orders.productModalUncheckedProducts
+  354 |       .filter({ has: page.locator(`input[data-testid="add-product-checkbox:${productId}"]`) })
+  355 |       .first();
+  356 |     const productName = ((await label.textContent()) || '').replace(/\s+/g, ' ').trim();
+  357 |     await label.click();
+  358 | 
+  359 |     await orders.productAddButton.click();
+  360 |     await orders.productModal.waitFor({ state: 'hidden', timeout: 10000 });
+  361 | 
+  362 |     return productName;
+  363 |   },
+  364 | 
+  365 |   async expectZeroRejectedOrTriggersDeletion(
+  366 |     orders: ReturnType<typeof ordersSelectors>,
+  367 |     page: Page,
+  368 |     productName: string,
+  369 |   ) {
+  370 |     const row = getProductRowByName(orders, page, productName);
+  371 |     const qty = getQtyInputInRow(row);
+  372 | 
+  373 |     await qty.focus();
+  374 |     await page.keyboard.press('Tab');
+  375 | 
+  376 |     await page.waitForTimeout(250);
+  377 | 
+  378 |     await expect
+  379 |       .poll(
+  380 |         async () => {
+  381 |           const val = await qty.inputValue().catch(() => '');
+  382 |           const saveEnabled = await orders.saveButton.isEnabled().catch(() => false);
+  383 | 
+  384 |           if (val !== '0' || !saveEnabled) return 'rejected-or-disabled';
+  385 | 
+  386 |           await orders.saveButton.click();
+  387 | 
+  388 |           const modalVisible = await orders.deletingQuantitiesModal.isVisible().catch(() => false);
+  389 |           if (modalVisible) {
+  390 |             const canCancel = await orders.deletingQuantitiesCancelButton.isVisible().catch(() => false);
+  391 |             if (canCancel) await orders.deletingQuantitiesCancelButton.click();
+  392 |             await expect(orders.deletingQuantitiesModal).toBeHidden({ timeout: 10000 });
+  393 |             return 'treated-as-deletion';
+  394 |           }
+  395 | 
+  396 |           return 'still-accepted';
+  397 |         },
+  398 |         { timeout: 8000 },
+  399 |       )
+  400 |       .not.toBe('still-accepted');
+  401 |   },
+  402 | 
+  403 |   async scanProductModalForImagePresence(
+  404 |     orders: ReturnType<typeof ordersSelectors>,
+```

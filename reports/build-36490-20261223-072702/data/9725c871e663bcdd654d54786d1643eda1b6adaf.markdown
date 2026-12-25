@@ -1,0 +1,307 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: emailNotifications.spec.ts >> Email Notifications >> TC:19196 - [Preferred language] Check preferred email languages if users have selected different languages
+- Location: playwright/specs/emailNotifications.spec.ts:1364:7
+
+# Error details
+
+```
+Error: User 1 should receive order email in Portuguese
+
+expect(received).toBeTruthy()
+
+Received: null
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Scout" [ref=e21] [cursor=pointer]:
+        - link "Scout" [ref=e23]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e24] [cursor=pointer]:
+        - link "Organization" [ref=e26]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e27] [cursor=pointer]:
+        - link "Admin" [ref=e29]:
+          - /url: /apps/admin
+    - generic [ref=e30]:
+      - generic [ref=e31]: AGRICOLA SUAGO, S.L.
+      - generic [ref=e32] [cursor=pointer]:
+        - img "user" [ref=e33]:
+          - img [ref=e34]
+        - text: Superuser for autotests
+  - generic [ref=e36]:
+    - complementary [ref=e38]:
+      - menu [ref=e40]:
+        - menuitem "swap Side Effects" [ref=e41] [cursor=pointer]:
+          - img "swap" [ref=e42]:
+            - img [ref=e43]
+          - link "Side Effects" [ref=e46]:
+            - /url: /apps/protect/side-effects
+        - menuitem "Visit reports" [ref=e47] [cursor=pointer]:
+          - img [ref=e48]
+          - link "Visit reports" [ref=e54]:
+            - /url: /apps/protect/visit-reports
+        - menuitem "search Solution finder" [ref=e55] [cursor=pointer]:
+          - img "search" [ref=e56]:
+            - img [ref=e57]
+          - link "Solution finder" [ref=e60]:
+            - /url: /apps/protect/solution-finder
+      - generic [ref=e61] [cursor=pointer]:
+        - menu [ref=e62]:
+          - menuitem "Info center" [ref=e63]:
+            - img [ref=e65]
+            - link "Info center" [ref=e72]:
+              - /url: https://koppertone.productfruits.help/en
+              - generic [ref=e73]: Info center
+              - img [ref=e74]
+        - img "left" [ref=e77]:
+          - img [ref=e78]
+    - main [ref=e80]:
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - generic [ref=e85]: Beneficial
+            - button "Select product" [ref=e86] [cursor=pointer]:
+              - generic [ref=e87]: Select product
+          - generic [ref=e88]:
+            - generic [ref=e90]: Active ingredient
+            - button "Select product" [ref=e91] [cursor=pointer]:
+              - generic [ref=e92]: Select product
+        - generic [ref=e93]:
+          - generic "Side Effects" [ref=e97]
+          - generic [ref=e98]:
+            - generic [ref=e100]:
+              - img [ref=e103]
+              - generic [ref=e105]: Nothing has been selected yet
+              - generic [ref=e106]: Select one or more beneficials and active ingredients to show side effects.
+            - button "Digital Assistant" [ref=e108] [cursor=pointer]:
+              - img [ref=e109]
+              - generic [ref=e114]: Digital Assistant
+          - generic [ref=e117]: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  1307 |     await expect(allInputs4.first()).toBeVisible({ timeout: 30000 });
+  1308 |     const inputCount4 = await allInputs4.count();
+  1309 | 
+  1310 |     let targetInput4 = null;
+  1311 |     for (let i = 0; i < Math.min(inputCount4, 50); i++) {
+  1312 |       const input = allInputs4.nth(i);
+  1313 |       const isEditable = await input.isEditable().catch(() => false);
+  1314 |       if (!isEditable) continue;
+  1315 |       const isDisabled = await input.isDisabled().catch(() => true);
+  1316 |       if (isDisabled) continue;
+  1317 |       const value = await input.inputValue();
+  1318 |       if (!value || value === '' || value === '0') {
+  1319 |         targetInput4 = input;
+  1320 |         break;
+  1321 |       }
+  1322 |     }
+  1323 | 
+  1324 |     expect(targetInput4, 'Expected to find an editable input cell for fourth order').not.toBeNull();
+  1325 | 
+  1326 |     await targetInput4!.scrollIntoViewIfNeeded();
+  1327 |     await targetInput4!.click();
+  1328 |     await targetInput4!.fill('2');
+  1329 |     await targetInput4!.press('Enter');
+  1330 | 
+  1331 |     await plannerPage.waitForOrderProcessingToComplete(page);
+  1332 | 
+  1333 |     await expect(planner.orderButton).toBeVisible({ timeout: 30000 });
+  1334 |     await expect(planner.orderButton).toBeEnabled({ timeout: 30000 });
+  1335 |     await planner.orderButton.click();
+  1336 | 
+  1337 |     const confirmModalVisible4 = await planner.orderConfirmationModal.isVisible({ timeout: 5000 }).catch(() => false);
+  1338 |     if (confirmModalVisible4) {
+  1339 |       await planner.orderConfirmationModalConfirmButton.click();
+  1340 |       await expect(planner.orderConfirmationModal).toBeHidden({ timeout: 10000 });
+  1341 |     }
+  1342 | 
+  1343 |     await page.waitForTimeout(3000);
+  1344 | 
+  1345 |     const congratsModal4 = page.locator('.ant-modal:visible').filter({ hasText: /Congratulations/i });
+  1346 |     const isCongratsVisible4 = await congratsModal4.isVisible().catch(() => false);
+  1347 |     if (isCongratsVisible4) {
+  1348 |       const closeButton4 = congratsModal4.getByRole('button', { name: /Close/i });
+  1349 |       await closeButton4.click();
+  1350 |       await expect(congratsModal4).toBeHidden({ timeout: 10000 });
+  1351 |     }
+  1352 | 
+  1353 |     await page.waitForTimeout(60000);
+  1354 | 
+  1355 |     const user2EmailCountAfterFourthOrder = await emailHelper.getEmailCountBySubject(user2.email, orderUpdateSubject);
+  1356 |     expect(
+  1357 |       user2EmailCountAfterFourthOrder,
+  1358 |       'User 2 should still receive BCC email even with "Receive all order updates" unchecked - total 4 emails',
+  1359 |     ).toBe(4);
+  1360 | 
+  1361 |     await user2Context.close();
+  1362 |   });
+  1363 | 
+  1364 |   test('TC:19196 - [Preferred language] Check preferred email languages if users have selected different languages', async ({
+  1365 |     page,
+  1366 |     browser,
+  1367 |   }) => {
+  1368 |     const enterpriseId = '00e3a55f-2911-4f64-8a4d-c663d30cb3c0';
+  1369 |     const orderUpdateSubject = ORDER_UPDATE_EMAIL_SUBJECT;
+  1370 | 
+  1371 |     const user1 = await createUser({ page, roles: ['Orderer', 'Admin', 'Grower'] });
+  1372 |     await addUserToEnterprise(enterpriseId, user1.userId);
+  1373 |     userIdsToDelete.push(user1.userId);
+  1374 | 
+  1375 |     const user2Context = await browser.newContext();
+  1376 |     const user2Page = await user2Context.newPage();
+  1377 |     const user2 = await createUser({ page: user2Page, roles: ['Orderer', 'Admin', 'Grower'] });
+  1378 |     await addUserToEnterprise(enterpriseId, user2.userId);
+  1379 |     userIdsToDelete.push(user2.userId);
+  1380 | 
+  1381 |     await login({ page, acceptCookies: true, email: user1.email, password: user1.password });
+  1382 |     await authRefresh(page);
+  1383 | 
+  1384 |     await page.goto(urls.myProfile);
+  1385 |     await page.waitForLoadState('domcontentloaded');
+  1386 |     await selectLanguage(page, userPreferences, 'Português (Brasil)');
+  1387 | 
+  1388 |     // Users are subscribed to order updates for all their locations by default (new email-preferences model).
+  1389 | 
+  1390 |     await login({ page: user2Page, acceptCookies: true, email: user2.email, password: user2.password });
+  1391 |     await authRefresh(user2Page);
+  1392 | 
+  1393 |     const user2Preferences = userProfileSelectors(user2Page);
+  1394 |     await user2Page.goto(urls.myProfile);
+  1395 |     await user2Page.waitForLoadState('domcontentloaded');
+  1396 |     await selectLanguage(user2Page, user2Preferences, 'Français');
+  1397 | 
+  1398 |     // User 1 places an order - both subscribed users in the enterprise should receive an order email.
+  1399 |     await syncTokensFromLocalStorage(page);
+  1400 |     await acceptOrdersTermsAndConditions();
+  1401 |     await authRefresh(page);
+  1402 |     await createOrder(undefined, enterpriseId);
+  1403 | 
+  1404 |     await page.waitForTimeout(60000);
+  1405 | 
+  1406 |     const user1Email = await emailHelper.getLetter(user1.email, orderUpdateSubject);
+> 1407 |     expect(user1Email, 'User 1 should receive order email in Portuguese').toBeTruthy();
+       |                                                                           ^ Error: User 1 should receive order email in Portuguese
+  1408 | 
+  1409 |     const user2Email = await emailHelper.getLetter(user2.email, orderUpdateSubject);
+  1410 |     expect(user2Email, 'User 2 should receive order email in French').toBeTruthy();
+  1411 | 
+  1412 |     // User 2 places an order - both users should receive a second order email.
+  1413 |     await syncTokensFromLocalStorage(user2Page);
+  1414 |     await acceptOrdersTermsAndConditions();
+  1415 |     await authRefresh(user2Page);
+  1416 |     await createOrder(undefined, enterpriseId);
+  1417 | 
+  1418 |     await user2Page.waitForTimeout(60000);
+  1419 | 
+  1420 |     const user1EmailCountAfterSecondOrder = await emailHelper.getEmailCountBySubject(user1.email, orderUpdateSubject);
+  1421 |     expect(user1EmailCountAfterSecondOrder, 'User 1 should receive second email in Portuguese - total 2 emails').toBe(
+  1422 |       2,
+  1423 |     );
+  1424 | 
+  1425 |     const user2EmailCountAfterSecondOrder = await emailHelper.getEmailCountBySubject(user2.email, orderUpdateSubject);
+  1426 |     expect(user2EmailCountAfterSecondOrder, 'User 2 should receive second email in French - total 2 emails').toBe(2);
+  1427 | 
+  1428 |     await user2Context.close();
+  1429 |   });
+  1430 | 
+  1431 |   // The VR API rejects a Scout/Basic author's GET /locations with 403, so both users need Admin (see
+  1432 |   // TC:16809). createVisitReport only mails the caller, so the notification is sent explicitly to both
+  1433 |   // recipients. Language is asserted on the mail body, not just on delivery.
+  1434 |   // Azure DevOps re-created this case under ids TC:19693, TC:19695 with identical
+  1435 |   // steps. Each id needs its own reported result, so they share one scenario body.
+  1436 |   const scenarioTC19199 = async ({ page, browser }) => {
+  1437 |     test.setTimeout(600000);
+  1438 | 
+  1439 |     const enterpriseId = 'ab1cc8bd-32d1-4047-bf24-8faebe9643ee';
+  1440 |     const visitReportEmailSubject = VISIT_REPORT_EMAIL_SUBJECT;
+  1441 | 
+  1442 |     const user1 = await createUser({ page, roles: ['Advisor', 'Admin'] });
+  1443 |     await addUserToEnterprise(enterpriseId, user1.userId);
+  1444 |     userIdsToDelete.push(user1.userId);
+  1445 | 
+  1446 |     const user2Context = await browser.newContext();
+  1447 |     const user2Page = await user2Context.newPage();
+  1448 |     const user2 = await createUser({ page: user2Page, roles: ['Advisor', 'Admin'] });
+  1449 |     await addUserToEnterprise(enterpriseId, user2.userId);
+  1450 |     userIdsToDelete.push(user2.userId);
+  1451 | 
+  1452 |     await login({ page, acceptCookies: true });
+  1453 | 
+  1454 |     await login({ page, acceptCookies: true, email: user1.email, password: user1.password });
+  1455 |     await authRefresh(page);
+  1456 | 
+  1457 |     // Confirm the visit-report subscription while the UI is still English - the Save button and the tab
+  1458 |     // labels are localised, so touching preferences after the language switch would need localised locators.
+  1459 |     await page.goto(urls.myProfile);
+  1460 |     await page.waitForLoadState('domcontentloaded');
+  1461 |     await expect(userPreferences.emailPreferences.tab).toBeVisible();
+  1462 |     await userPreferences.emailPreferences.tab.click();
+  1463 |     await expect(userPreferences.emailPreferences.visitReportCheckbox).toBeChecked();
+  1464 |     await selectLanguage(page, userPreferences, 'Português (Brasil)');
+  1465 | 
+  1466 |     await login({ page: user2Page, acceptCookies: true, email: user2.email, password: user2.password });
+  1467 |     await authRefresh(user2Page);
+  1468 | 
+  1469 |     const user2Preferences = userProfileSelectors(user2Page);
+  1470 |     await user2Page.goto(urls.myProfile);
+  1471 |     await user2Page.waitForLoadState('domcontentloaded');
+  1472 |     await expect(user2Preferences.emailPreferences.tab).toBeVisible();
+  1473 |     await user2Preferences.emailPreferences.tab.click();
+  1474 |     await expect(user2Preferences.emailPreferences.visitReportCheckbox).toBeChecked();
+  1475 |     await selectLanguage(user2Page, user2Preferences, 'Français');
+  1476 | 
+  1477 |     // Saving the language invalidates the session token; re-authenticate before the API calls.
+  1478 |     await login({ page, acceptCookies: false, email: user1.email, password: user1.password });
+  1479 |     await authRefresh(page);
+  1480 | 
+  1481 |     const visitReport1 = await createVisitReport({
+  1482 |       enterpriseId,
+  1483 |       // The title is echoed in the mail body, so it must not contain words the language check looks for.
+  1484 |       title: 'VR-lang-a-' + Date.now(),
+  1485 |       text: 'Automated report for language preferences testing',
+  1486 |       sendEmailNotification: false,
+  1487 |     });
+  1488 |     expect(visitReport1, 'Visit report 1 should be created').toBeTruthy();
+  1489 |     expect(visitReport1.id, 'Visit report 1 should have an ID').toBeTruthy();
+  1490 | 
+  1491 |     await sendVisitReportNotification(visitReport1.id, [user1.email, user2.email], enterpriseId);
+  1492 | 
+  1493 |     await page.waitForTimeout(60000);
+  1494 | 
+  1495 |     const user1Email = await emailHelper.getLetter(user1.email, visitReportEmailSubject);
+  1496 |     expect(user1Email, 'User 1 should receive a visit report email').toBeTruthy();
+  1497 |     expectEmailLanguage(user1Email!, 'pt', 'User 1 (Português (Brasil))');
+  1498 | 
+  1499 |     const user2Email = await emailHelper.getLetter(user2.email, visitReportEmailSubject);
+  1500 |     expect(user2Email, 'User 2 should receive a visit report email').toBeTruthy();
+  1501 |     expectEmailLanguage(user2Email!, 'fr', 'User 2 (Français)');
+  1502 | 
+  1503 |     await login({ page, acceptCookies: false, email: user1.email, password: user1.password });
+  1504 |     await authRefresh(page);
+  1505 | 
+  1506 |     const visitReport2 = await createVisitReport({
+  1507 |       enterpriseId,
+```

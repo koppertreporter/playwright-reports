@@ -1,0 +1,277 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: loginSignup.spec.ts >> Authentication Flows >> TC:10004 - Verify password reset functionality works correctly
+- Location: playwright/specs/loginSignup.spec.ts:264:7
+
+# Error details
+
+```
+Error: Password reset email not received after waiting. Available subjects: Activate Your Account, Welcome to Guerrilla Mail
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - generic [ref=e10]:
+      - img [ref=e11]
+      - heading [level=4]
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - strong [ref=e23]: Login
+        - generic [ref=e25]:
+          - generic "Email" [ref=e27]
+          - textbox "Email" [active] [ref=e31]
+        - generic [ref=e32]:
+          - img "info-circle" [ref=e33]:
+            - img [ref=e34]
+          - generic [ref=e37]:
+            - text: SSO login is temporarily unavailable.
+            - link "Set your password here" [ref=e38] [cursor=pointer]:
+              - /url: /forgot-password
+            - text: to log in using your email address and password.
+        - generic [ref=e40]:
+          - generic "Password" [ref=e42]
+          - generic [ref=e46]:
+            - textbox "Password" [ref=e47]
+            - img "eye-invisible" [ref=e49] [cursor=pointer]:
+              - img [ref=e50]
+        - generic [ref=e58]:
+          - button "Login" [ref=e59] [cursor=pointer]:
+            - generic [ref=e60]: Login
+          - link "Forgot password" [ref=e61] [cursor=pointer]:
+            - /url: /forgot-password
+      - separator [ref=e62]
+      - generic [ref=e63]: Don't have an account yet?Create an account
+      - separator [ref=e64]
+      - generic [ref=e65]:
+        - text: New to Koppert One?
+        - link "More info" [ref=e66] [cursor=pointer]:
+          - /url: https://www.koppert.com/koppert-one/
+          - text: More info
+          - img [ref=e67]
+      - separator [ref=e70]
+      - generic [ref=e71]:
+        - generic [ref=e72]: All rights reserved. © Koppert 2026
+        - generic [ref=e73]:
+          - link "Privacy statement" [ref=e74] [cursor=pointer]:
+            - /url: https://stage.koppert.one/assets/statements/privacy-statement.pdf
+          - text: "|"
+          - link "Terms of Use" [ref=e75] [cursor=pointer]:
+            - /url: https://stage.koppert.one/assets/statements/terms-of-use.pdf
+```
+
+# Test source
+
+```ts
+  216 |     await verifyBasicUserPermissions(page, corpnav);
+  217 |     await testLanguageChangeFunctionality(page);
+  218 | 
+  219 |     // The side effects half of this case is blocked by bug 24422 - the "Add beneficial/product" modal
+  220 |     // renders an empty list, so there is nothing to select. The permissions and language halves still
+  221 |     // run; restore the call below once the bug is fixed.
+  222 |     // https://dev.azure.com/projectdisco/Digital-Services/_workitems/edit/24422/
+  223 |     // await testSideEffectsProductSelection({ biological: 'Anso Mite', chemical: 'A Rest' });
+  224 |   });
+  225 | 
+  226 |   test('TC:10339 - Verify user preferred language is respected in activation flow', async ({ loginPage, page }) => {
+  227 |     const dutchUserDetails = {
+  228 |       country: 'Netherlands',
+  229 |       language: 'Nederlands',
+  230 |       email: await emailHelper.generateUniqEmail(),
+  231 |     };
+  232 |     const activationEmailMessage = `Activation email was sent to ${dutchUserDetails.email}`;
+  233 | 
+  234 |     await loginPage.goToURL(urls.homepage, true);
+  235 |     await loginPageSelectors.createAccountBtn.click();
+  236 | 
+  237 |     await fillBasicRegistrationForm(dutchUserDetails);
+  238 |     await registerPageSelectors.alreadyCustomerNoCheckbox.check();
+  239 |     await registerPageSelectors.createAccountBtn.click();
+  240 | 
+  241 |     await expect(loginPageSelectors.toastNotification(activationEmailMessage)).toBeVisible();
+  242 | 
+  243 |     const activationEmail = await emailHelper.getLetter(dutchUserDetails.email);
+  244 |     expect(activationEmail).toContain('Jouw nieuwe Koppert One account');
+  245 |   });
+  246 | 
+  247 |   test('TC:16191 - Verify country search functionality works correctly', async ({ loginPage, page }) => {
+  248 |     await loginPage.goToURL(urls.homepage, true);
+  249 |     await loginPageSelectors.createAccountBtn.click();
+  250 | 
+  251 |     await expect(registerPageSelectors.countryDropdown).toBeVisible();
+  252 | 
+  253 |     await testCountrySearchCases([
+  254 |       { search: 'Uni', expected: 'United States' },
+  255 |       { search: 'South Afr', expected: 'South Africa' },
+  256 |       { search: 'france', expected: 'France' },
+  257 |       { search: 'FRANCE', expected: 'France' },
+  258 |       { search: 'FrAnCe', expected: 'France' },
+  259 |     ]);
+  260 | 
+  261 |     await testNoResultsCase('NonExistentCountry');
+  262 |   });
+  263 | 
+  264 |   test('TC:10004 - Verify password reset functionality works correctly', async ({ loginPage, page }) => {
+  265 |     const user = await createUser({ page });
+  266 |     const newPassword = generateRandomString(12);
+  267 |     userIdsToDelete.push(user.userId);
+  268 | 
+  269 |     console.log(`Created and activated user: ${user.email}`);
+  270 | 
+  271 |     // The cookie banner overlays the reset form and swallows the "Send reset link" click, so this
+  272 |     // navigation has to go through the bypass like the rest of the file.
+  273 |     await loginPage.goToURL(urls.login, true);
+  274 |     await expect(loginPageSelectors.forgotPassword).toBeVisible();
+  275 | 
+  276 |     await initiatePasswordReset(page, user.email);
+  277 | 
+  278 |     console.log(`Waiting for password reset email for: ${user.email}`);
+  279 |     await page.waitForTimeout(5000);
+  280 | 
+  281 |     let resetEmail = null;
+  282 |     const allSubjects = await emailHelper.getAllEmailSubjects(user.email);
+  283 |     console.log(`All email subjects received: ${allSubjects.join(', ')}`);
+  284 | 
+  285 |     const resetSubject = allSubjects.find(
+  286 |       (subject) =>
+  287 |         subject.toLowerCase().includes('reset') ||
+  288 |         subject.toLowerCase().includes('password') ||
+  289 |         subject.toLowerCase().includes('forgot'),
+  290 |     );
+  291 | 
+  292 |     if (resetSubject) {
+  293 |       resetEmail = await emailHelper.getLetter(user.email, resetSubject);
+  294 |     }
+  295 | 
+  296 |     if (!resetEmail) {
+  297 |       console.log(`Password reset email not received. Attempting manual check...`);
+  298 |       await page.waitForTimeout(10000);
+  299 | 
+  300 |       const updatedSubjects = await emailHelper.getAllEmailSubjects(user.email);
+  301 |       console.log(`Updated email subjects: ${updatedSubjects.join(', ')}`);
+  302 | 
+  303 |       const latestResetSubject = updatedSubjects.find(
+  304 |         (subject) =>
+  305 |           subject.toLowerCase().includes('reset') ||
+  306 |           subject.toLowerCase().includes('password') ||
+  307 |           subject.toLowerCase().includes('forgot'),
+  308 |       );
+  309 | 
+  310 |       if (latestResetSubject) {
+  311 |         resetEmail = await emailHelper.getLetter(user.email, latestResetSubject);
+  312 |       }
+  313 |     }
+  314 | 
+  315 |     if (!resetEmail) {
+> 316 |       throw new Error(`Password reset email not received after waiting. Available subjects: ${allSubjects.join(', ')}`);
+      |             ^ Error: Password reset email not received after waiting. Available subjects: Activate Your Account, Welcome to Guerrilla Mail
+  317 |     }
+  318 | 
+  319 |     const verificationLink = emailHelper.getResetPasswordLink(resetEmail);
+  320 |     if (!verificationLink) {
+  321 |       throw new Error('Reset password link not found in email');
+  322 |     }
+  323 | 
+  324 |     console.log('Navigating to reset password page...');
+  325 |     await page.goto(verificationLink);
+  326 |     await loginPageSelectors.resetPasswordModal.newPasswordField.fill(newPassword);
+  327 |     await loginPageSelectors.resetPasswordModal.confirmPasswordField.fill(newPassword);
+  328 |     await loginPageSelectors.resetPasswordModal.resetPasswordBtn.click();
+  329 |     await expect(loginPageSelectors.resetPasswordModal.resetPasswordSuccessMessage).toContainText('Password changed!');
+  330 |     await loginPage.verifyUserIsLoggedIn();
+  331 |   });
+  332 | 
+  333 |   async function fillBasicRegistrationForm(details) {
+  334 |     await registerPageSelectors.nameField.fill(generateRandomString());
+  335 |     await registerPageSelectors.emailField.fill(details.email);
+  336 |     await selectCountryFromDropdown(details.country);
+  337 |     await selectLanguageFromDropdown(details.language);
+  338 |   }
+  339 | 
+  340 |   async function selectCountryFromDropdown(country) {
+  341 |     await registerPageSelectors.countryDropdown.click();
+  342 |     await registerPageSelectors.searchCountryIcon.click();
+  343 |     await registerPageSelectors.dropdownContainer.waitFor({ state: 'visible' });
+  344 |     await registerPageSelectors.countryDropdown.fill(country);
+  345 |     await registerPageSelectors.dropdownOption(country).first().waitFor({ state: 'visible' });
+  346 |     await registerPageSelectors.dropdownOption(country).first().click();
+  347 |     await registerPageSelectors.dropdownContainer.waitFor({ state: 'hidden' });
+  348 |   }
+  349 | 
+  350 |   async function selectLanguageFromDropdown(language) {
+  351 |     const languageDropdown =
+  352 |       registerPageSelectors.languageDropdown || registerPageSelectors.creaAccountLanguageDropdown;
+  353 |     await languageDropdown.click();
+  354 |     await registerPageSelectors.dropdownContainer.waitFor({ state: 'visible' });
+  355 |     await registerPageSelectors.dropdownOption(language).first().click({ force: true });
+  356 |   }
+  357 | 
+  358 |   async function activateAccount(page, password, verificationLink) {
+  359 |     await page.goto(verificationLink);
+  360 |     await registerPageSelectors.activateYourAccountModal.newPasswordField.fill(password);
+  361 |     await registerPageSelectors.activateYourAccountModal.confirmPasswordField.fill(password);
+  362 |     await registerPageSelectors.activateYourAccountModal.termsCheckbox.check();
+  363 |     await registerPageSelectors.activateYourAccountModal.activateAccountBtn.click();
+  364 |     await expect(registerPageSelectors.activateYourAccountModal.activationSuccessMessage).toBeVisible();
+  365 |     await expect(registerPageSelectors.activateYourAccountModal.activationSuccessMessage).toContainText(
+  366 |       'Successfully activated!',
+  367 |     );
+  368 |   }
+  369 | 
+  370 |   async function completeUserProfile(details) {
+  371 |     await registerPageSelectors.completeYourProfileModal.companyNameField.fill(details.companyName);
+  372 |     await registerPageSelectors.completeYourProfileModal.cropsField.fill(details.crops);
+  373 |     await registerPageSelectors.completeYourProfileModal.jobTitleDropdown.click();
+  374 |     await registerPageSelectors.completeYourProfileModal.jobTitleOption(details.jobTitle).click();
+  375 |     await registerPageSelectors.completeYourProfileModal.iAgreeToReceiveMarketingEmailsCheckbox.check();
+  376 |     await registerPageSelectors.completeYourProfileModal.goToKoppertOneBtn.click();
+  377 |   }
+  378 | 
+  379 |   async function verifyCustomerFieldsVisible() {
+  380 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyNameField).toBeVisible();
+  381 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyCodeField).toBeVisible();
+  382 |     await expect(registerPageSelectors.ifAlreadyCustomer.consultantName).toBeVisible();
+  383 |     await expect(registerPageSelectors.ifAlreadyCustomer.consultantEmail).toBeVisible();
+  384 |   }
+  385 | 
+  386 |   async function verifyRequiredFieldValidation() {
+  387 |     await registerPageSelectors.createAccountBtn.click();
+  388 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyNameIsRequiredAlert).toBeVisible();
+  389 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyNameIsRequiredAlert).toContainText(
+  390 |       'Company name is required',
+  391 |     );
+  392 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyCodeIsRequiredAlert).toBeVisible();
+  393 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyCodeIsRequiredAlert).toContainText(
+  394 |       'Company code is required',
+  395 |     );
+  396 |   }
+  397 | 
+  398 |   async function testEmailValidation(details) {
+  399 |     await registerPageSelectors.ifAlreadyCustomer.companyNameField.fill(details.companyName);
+  400 |     await registerPageSelectors.ifAlreadyCustomer.companyCodeField.fill('12345');
+  401 |     await registerPageSelectors.ifAlreadyCustomer.consultantName.fill('Consultant ' + generateRandomString(5));
+  402 |     await registerPageSelectors.ifAlreadyCustomer.consultantEmail.fill(details.invalidEmail);
+  403 |     await registerPageSelectors.createAccountBtn.click();
+  404 |     await expect(registerPageSelectors.ifAlreadyCustomer.consultantEmailIsRequiredAlert).toBeVisible();
+  405 |     await expect(registerPageSelectors.ifAlreadyCustomer.consultantEmailIsRequiredAlert).toContainText(
+  406 |       `${details.invalidEmail} is not a valid e-mail address`,
+  407 |     );
+  408 |     await registerPageSelectors.ifAlreadyCustomer.consultantEmail.clear();
+  409 |     await registerPageSelectors.ifAlreadyCustomer.consultantEmail.fill(details.consultantEmail);
+  410 |   }
+  411 | 
+  412 |   async function verifyTooltipFunctionality() {
+  413 |     await registerPageSelectors.ifAlreadyCustomer.companyCodeTooltip.click();
+  414 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyCodeTooltipContent).toBeVisible();
+  415 |     await expect(registerPageSelectors.ifAlreadyCustomer.companyCodeTooltipContent).toContainText(
+  416 |       'Where to find company codes',
+```

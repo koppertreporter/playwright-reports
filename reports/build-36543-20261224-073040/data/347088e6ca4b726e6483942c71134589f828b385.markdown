@@ -1,0 +1,137 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: loginSignup.spec.ts >> Authentication Flows >> TC:10004 - Verify password reset functionality works correctly
+- Location: playwright/specs/loginSignup.spec.ts:264:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[data-icon="user"]')
+Expected: visible
+Timeout: 40000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 40000ms
+  - waiting for locator('[data-icon="user"]')
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+```
+
+# Test source
+
+```ts
+  1   | import { Page, expect } from '@playwright/test';
+  2   | import BasePage from './base.page';
+  3   | import { loginSelectors } from '../selectors/login.selectors';
+  4   | import { corpnavSelectors } from '../selectors/corpnav.selectors';
+  5   | import { urls } from '../fixtures/urls';
+  6   | import * as process from 'node:process';
+  7   | 
+  8   | export default class LoginPage extends BasePage {
+  9   |   loginPage: ReturnType<typeof loginSelectors>;
+  10  |   corpnav: ReturnType<typeof corpnavSelectors>;
+  11  | 
+  12  |   constructor(page: Page) {
+  13  |     super(page);
+  14  |     this.loginPage = loginSelectors(page);
+  15  |     this.corpnav = corpnavSelectors(page);
+  16  |   }
+  17  | 
+  18  |   async uiLogin(
+  19  |     email: string = process.env.LOGIN_TEST_USER_EMAIL,
+  20  |     password: string = process.env.LOGIN_TEST_USER_PASSWORD,
+  21  |     acceptCookies: boolean = true,
+  22  |   ): Promise<void> {
+  23  |     await this.goToURL(urls.login, acceptCookies);
+  24  |     await expect(this.loginPage.emailField).toBeVisible();
+  25  |     await expect(this.loginPage.passwordField).toBeVisible();
+  26  |     await expect(this.loginPage.loginBtn).toBeVisible();
+  27  |     await this.loginPage.emailField.fill(email);
+  28  |     await this.loginPage.passwordField.fill(password);
+  29  |     await this.page.waitForTimeout(1000);
+  30  | 
+  31  |     // Temporary workaround for bug where login fails with 401 immediately after activation
+  32  |     // but succeeds after a few seconds: https://dev.azure.com/projectdisco/Digital-Services/_workitems/edit/19092
+  33  |     const maxRetries = 20;
+  34  | 
+  35  |     for (let retries = 0; retries <= maxRetries; retries++) {
+  36  |       const responsePromise = this.page.waitForResponse(
+  37  |         (response) => response.url().includes(urls.api.signIn) && response.request().method() === 'POST',
+  38  |         { timeout: 10000 },
+  39  |       );
+  40  | 
+  41  |       await this.loginPage.loginBtn.click();
+  42  |       const response = await responsePromise;
+  43  | 
+  44  |       if (response.status() === 401 && retries < maxRetries) {
+  45  |         console.log(`UI Login returned 401, waiting 3 seconds before retry ${retries + 1}/${maxRetries}...`);
+  46  |         await this.page.waitForTimeout(3000);
+  47  |         continue;
+  48  |       }
+  49  | 
+  50  |       if (response.status() === 401) {
+  51  |         throw new Error(
+  52  |           `UI Login failed: Received 401 Unauthorized after ${retries + 1} attempts over ${(retries + 1) * 3} seconds.`,
+  53  |         );
+  54  |       }
+  55  | 
+  56  |       break;
+  57  |     }
+  58  |   }
+  59  | 
+  60  |   async verifyUserIsLoggedIn(): Promise<void> {
+> 61  |     await expect(this.corpnav.userIcon).toBeVisible();
+      |                                         ^ Error: expect(locator).toBeVisible() failed
+  62  |   }
+  63  | 
+  64  |   async verifyUserIsLoggedOut(): Promise<void> {
+  65  |     await expect(this.corpnav.userIcon).not.toBeVisible();
+  66  |   }
+  67  | 
+  68  |   async logoutUI(): Promise<void> {
+  69  |     await expect(this.corpnav.userIcon).toBeVisible();
+  70  |     await this.corpnav.userIcon.click();
+  71  |     await expect(this.corpnav.logoutBtn).toBeVisible();
+  72  |     await this.corpnav.logoutBtn.click();
+  73  |     await expect(this.loginPage.loginBtn).toBeVisible();
+  74  |   }
+  75  | 
+  76  |   async verifyUserCantLoginWithInvalidCredentials(
+  77  |     validEmail: string = process.env.LOGIN_TEST_USER_EMAIL,
+  78  |     invalidPassword: string = process.env.LOGIN_TEST_USER_PASSWORD + '_invalid',
+  79  |   ) {
+  80  |     const invalidEmail = validEmail + '_invalid';
+  81  |     await this.goToURL(urls.login);
+  82  |     await this.loginPage.emailField.fill(invalidEmail);
+  83  |     await this.loginPage.passwordField.fill(invalidPassword);
+  84  |     await this.loginPage.loginBtn.click();
+  85  |     await expect(this.loginPage.loginBtn).toBeVisible();
+  86  |     await this.verifyUserIsLoggedOut();
+  87  |     await expect(this.loginPage.invalidEmailAlert(invalidEmail)).toBeVisible();
+  88  |     await this.loginPage.emailField.clear();
+  89  |     await this.loginPage.emailField.fill(validEmail);
+  90  |     await this.loginPage.loginBtn.click();
+  91  |     await expect(this.loginPage.invalidCredentialsAlert).toBeVisible();
+  92  |   }
+  93  | 
+  94  |   async verifyUserIsLockedAfterFifthLoAttempt() {
+  95  |     for (let i = 0; i < 5; i++) {
+  96  |       await this.loginPage.loginBtn.click();
+  97  |     }
+  98  |     await expect(this.loginPage.yourAccountLockedAlert).toBeVisible();
+  99  |   }
+  100 | }
+  101 | 
+```

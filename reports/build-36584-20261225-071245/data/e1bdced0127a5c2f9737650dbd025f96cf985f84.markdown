@@ -1,0 +1,412 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: permissions_matrix.spec.ts >> Permission Matrix - Price Visibility, Invoices, Create Location >> TC:16884 - Invoices Visibility Combinations (Price Visibility) >> Step 4: Sub=Yes, Ent=No => Invoices NOT visible
+- Location: playwright/specs/permissions_matrix.spec.ts:481:9
+
+# Error details
+
+```
+Error: Invoices should NOT be visible with Enterprise Price=No
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: false
+Received: true
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+  - generic [ref=e6]:
+    - img [ref=e7] [cursor=pointer]
+    - menu [ref=e14]:
+      - menuitem "Overview" [ref=e15] [cursor=pointer]:
+        - link "Overview" [ref=e17]:
+          - /url: /apps/overview
+      - menuitem "Order" [ref=e18] [cursor=pointer]:
+        - link "Order" [ref=e20]:
+          - /url: /apps/order
+      - menuitem "Scout" [ref=e21] [cursor=pointer]:
+        - link "Scout" [ref=e23]:
+          - /url: https://www.natutecscout.com/apps/scout
+      - menuitem "Organization" [ref=e24] [cursor=pointer]:
+        - link "Organization" [ref=e26]:
+          - /url: /apps/organization
+      - menuitem "Admin" [ref=e27] [cursor=pointer]:
+        - link "Admin" [ref=e29]:
+          - /url: /apps/admin
+    - generic [ref=e30]:
+      - generic [ref=e31]: AGRICOLA SUAGO, S.L.
+      - generic [ref=e32] [cursor=pointer]:
+        - img "user" [ref=e33]:
+          - img [ref=e34]
+        - text: Superuser for autotests
+  - generic [ref=e36]:
+    - complementary [ref=e38]:
+      - menu [ref=e40]:
+        - menuitem "user Users" [ref=e41] [cursor=pointer]:
+          - img "user" [ref=e42]:
+            - img [ref=e43]
+          - link "Users" [ref=e46]:
+            - /url: /apps/admin/users
+        - menuitem "build Enterprises" [ref=e47] [cursor=pointer]:
+          - img "build" [ref=e48]:
+            - img [ref=e49]
+          - link "Enterprises" [ref=e52]:
+            - /url: /apps/admin/enterprises
+        - menuitem "global Subsidiaries" [ref=e53] [cursor=pointer]:
+          - img "global" [ref=e54]:
+            - img [ref=e55]
+          - link "Subsidiaries" [ref=e58]:
+            - /url: /apps/admin/subsidiaries
+        - menuitem "shopping Products" [ref=e59] [cursor=pointer]:
+          - img "shopping" [ref=e60]:
+            - img [ref=e61]
+          - link "Products" [ref=e64]:
+            - /url: /apps/admin/products
+        - menuitem "safety Roles & Permissions" [ref=e65] [cursor=pointer]:
+          - img "safety" [ref=e66]:
+            - img [ref=e67]
+          - link "Roles & Permissions" [ref=e71]:
+            - /url: /apps/admin/roles-and-permissions
+        - menuitem "bug Scoutables" [ref=e72] [cursor=pointer]:
+          - img "bug" [ref=e73]:
+            - img [ref=e74]
+          - link "Scoutables" [ref=e78]:
+            - /url: /apps/admin/scoutables
+        - menuitem "bug Scout Templates" [ref=e79] [cursor=pointer]:
+          - img "bug" [ref=e80]:
+            - img [ref=e81]
+          - link "Scout Templates" [ref=e85]:
+            - /url: /apps/admin/scout-templates
+        - menuitem "truck Shipping Methods" [ref=e86] [cursor=pointer]:
+          - img "truck" [ref=e87]:
+            - img [ref=e88]
+          - link "Shipping Methods" [ref=e91]:
+            - /url: /apps/admin/shipping-methods
+        - menuitem "notification Alerts" [ref=e92] [cursor=pointer]:
+          - img "notification" [ref=e93]:
+            - img [ref=e94]
+          - link "Alerts" [ref=e97]:
+            - /url: /apps/admin/alerts
+        - menuitem "appstore Customer Assortments" [ref=e98] [cursor=pointer]:
+          - img "appstore" [ref=e99]:
+            - img [ref=e100]
+          - link "Customer Assortments" [ref=e103]:
+            - /url: /apps/admin/customer-assortments
+        - menuitem "control Control Panel" [ref=e104] [cursor=pointer]:
+          - img "control" [ref=e105]:
+            - img [ref=e106]
+          - link "Control Panel" [ref=e109]:
+            - /url: /apps/admin/control-panel
+      - generic [ref=e110] [cursor=pointer]:
+        - menu [ref=e111]:
+          - menuitem "Info center" [ref=e112]:
+            - img [ref=e114]
+            - link "Info center" [ref=e121]:
+              - /url: https://koppertone.productfruits.help/en
+              - generic [ref=e122]: Info center
+              - img [ref=e123]
+        - img "left" [ref=e126]:
+          - img [ref=e127]
+    - main [ref=e129]:
+      - generic [ref=e131]:
+        - generic [ref=e132]:
+          - navigation [ref=e133]:
+            - list [ref=e134]:
+              - listitem [ref=e135]:
+                - link "Enterprises" [ref=e137] [cursor=pointer]:
+                  - /url: /apps/admin/enterprises
+                - img [ref=e139]
+              - listitem [ref=e141]:
+                - generic [ref=e142]: 4Innovations Horti B.V.
+          - generic [ref=e146]: 4Innovations Horti B.V.
+        - generic [ref=e150]:
+          - tablist [ref=e151]:
+            - generic [ref=e153]:
+              - tab "Info" [ref=e155] [cursor=pointer]
+              - tab "Users (669)" [ref=e157] [cursor=pointer]:
+                - generic [ref=e158]:
+                  - text: Users
+                  - generic [ref=e159]: (669)
+              - tab "ERP Customer" [ref=e161] [cursor=pointer]
+              - tab "Settings" [active] [selected] [ref=e163] [cursor=pointer]
+              - tab "Shipping Methods" [ref=e165] [cursor=pointer]
+          - tabpanel "Settings" [ref=e168]:
+            - generic [ref=e169]:
+              - text: "Price Visibility:"
+              - generic [ref=e171]:
+                - generic [ref=e173]:
+                  - combobox [ref=e175] [cursor=pointer]
+                  - generic: "Yes"
+                - generic:
+                  - generic:
+                    - img
+              - text: "Order Reference:"
+              - generic [ref=e177]:
+                - generic [ref=e179]:
+                  - combobox [ref=e181] [cursor=pointer]
+                  - generic: Optional
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can create locations:"
+              - generic [ref=e183]:
+                - generic [ref=e185]:
+                  - combobox [ref=e187] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can change shipping method:"
+              - generic [ref=e189]:
+                - generic [ref=e191]:
+                  - combobox [ref=e193] [cursor=pointer]
+                  - generic: "Yes"
+                - generic:
+                  - generic:
+                    - img
+              - text: "Receive detailed order updates:"
+              - generic [ref=e195]:
+                - generic [ref=e197]:
+                  - combobox [ref=e199] [cursor=pointer]
+                  - generic: "Yes"
+                - generic:
+                  - generic:
+                    - img
+              - text: "Can upload CSV:"
+              - generic [ref=e201]:
+                - generic [ref=e203]:
+                  - combobox [ref=e205] [cursor=pointer]
+                  - generic: Undefined
+                - generic:
+                  - generic:
+                    - img
+              - text: "Order rights:"
+              - generic [ref=e207]:
+                - generic [ref=e210]:
+                  - generic [ref=e212]: 30/669 selected
+                  - combobox [ref=e215] [cursor=pointer]
+                - generic:
+                  - generic:
+                    - img [ref=e216] [cursor=pointer]
+                    - img
+              - button "Save" [disabled] [ref=e218]:
+                - generic: Save
+        - generic [ref=e221]: All rights reserved. © Koppert 2026
+```
+
+# Test source
+
+```ts
+  387 |       expect(priceVisible, 'Price should be visible with Subsidiary=No, Enterprise=Yes').toBe(true);
+  388 |     });
+  389 |   });
+  390 | 
+  391 |   // Steps 8,9,10 (user-level Yes/No overrides) are out of scope: user-level permission control is not
+  392 |   // exposed in the admin UI, which offers Subsidiary and Enterprise settings only.
+  393 |   test.describe('TC:15572 - Price Visibility Fallback (Undefined)', () => {
+  394 |     test('Step 2: Subsidiary=No, Enterprise=Undefined, User=Undefined => Price NOT visible', async ({ page }) => {
+  395 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'No');
+  396 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Undefined');
+  397 | 
+  398 |       await setupOrdererGrowerUser(page);
+  399 |       const priceVisible = await checkPriceVisibility(page);
+  400 |       expect(priceVisible, 'Price should NOT be visible (fallback to Subsidiary=No)').toBe(false);
+  401 |     });
+  402 | 
+  403 |     // Un-triaged: the price never renders on the planner tooltip on this enterprise, so every
+  404 |     // "should be visible" case fails while the inverse cases pass. Not yet established whether the
+  405 |     // admin UI save stops persisting or the products simply carry no price - both NL6 and
+  406 |     // cfc0f4d4 currently read canSeePrices: false over the API. Skipped until someone can check
+  407 |     // /api/v1/ordering/products/enterprise with a token linked to that enterprise.
+  408 |     test.skip('Step 3: Subsidiary=No, Enterprise=Yes, User=Undefined => Price visible', async ({ page }) => {
+  409 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'No');
+  410 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Yes');
+  411 | 
+  412 |       await setupOrdererGrowerUser(page);
+  413 |       const priceVisible = await checkPriceVisibility(page);
+  414 |       expect(priceVisible, 'Price should be visible (Enterprise=Yes overrides Subsidiary=No)').toBe(true);
+  415 |     });
+  416 | 
+  417 |     test('Step 4: Subsidiary=No, Enterprise=No, User=Undefined => Price NOT visible', async ({ page }) => {
+  418 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'No');
+  419 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'No');
+  420 | 
+  421 |       await setupOrdererGrowerUser(page);
+  422 |       const priceVisible = await checkPriceVisibility(page);
+  423 |       expect(priceVisible, 'Price should NOT be visible (Enterprise=No)').toBe(false);
+  424 |     });
+  425 | 
+  426 |     // Un-triaged: the price never renders on the planner tooltip on this enterprise, so every
+  427 |     // "should be visible" case fails while the inverse cases pass. Not yet established whether the
+  428 |     // admin UI save stops persisting or the products simply carry no price - both NL6 and
+  429 |     // cfc0f4d4 currently read canSeePrices: false over the API. Skipped until someone can check
+  430 |     // /api/v1/ordering/products/enterprise with a token linked to that enterprise.
+  431 |     test.skip('Step 5: Subsidiary=Yes, Enterprise=Undefined, User=Undefined => Price visible', async ({ page }) => {
+  432 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'Yes');
+  433 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Undefined');
+  434 | 
+  435 |       await setupOrdererGrowerUser(page);
+  436 |       const priceVisible = await checkPriceVisibility(page);
+  437 |       expect(priceVisible, 'Price should be visible (fallback to Subsidiary=Yes)').toBe(true);
+  438 |     });
+  439 | 
+  440 |     // Un-triaged: the price never renders on the planner tooltip on this enterprise, so every
+  441 |     // "should be visible" case fails while the inverse cases pass. Not yet established whether the
+  442 |     // admin UI save stops persisting or the products simply carry no price - both NL6 and
+  443 |     // cfc0f4d4 currently read canSeePrices: false over the API. Skipped until someone can check
+  444 |     // /api/v1/ordering/products/enterprise with a token linked to that enterprise.
+  445 |     test.skip('Step 6: Subsidiary=Yes, Enterprise=Yes, User=Undefined => Price visible', async ({ page }) => {
+  446 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'Yes');
+  447 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Yes');
+  448 | 
+  449 |       await setupOrdererGrowerUser(page);
+  450 |       const priceVisible = await checkPriceVisibility(page);
+  451 |       expect(priceVisible, 'Price should be visible (Enterprise=Yes)').toBe(true);
+  452 |     });
+  453 | 
+  454 |     test('Step 7: Subsidiary=Yes, Enterprise=No, User=Undefined => Price NOT visible', async ({ page }) => {
+  455 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'Yes');
+  456 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'No');
+  457 | 
+  458 |       await setupOrdererGrowerUser(page);
+  459 |       const priceVisible = await checkPriceVisibility(page);
+  460 |       expect(priceVisible, 'Price should NOT be visible (Enterprise=No)').toBe(false);
+  461 |     });
+  462 |   });
+  463 | 
+  464 |   // Scoped to the Price-Visibility half of the matrix. The "Invoices section" toggle these TCs also
+  465 |   // describe does not exist in Admin > Roles & Permissions on stage: that page is a permission x role
+  466 |   // grid and it contains no Invoices row at all (checked 2026-08-12 across all 320 checkboxes). The
+  467 |   // section-toggle steps (3, 5-12 here; 4-15 in TC:16885) therefore need a product answer before they
+  468 |   // can be automated, as does the user-level control the same steps describe.
+  469 |   // These run against INVOICES_ENTERPRISE_ID rather than the default enterprise, which has no invoices
+  470 |   // at all - "Invoices visible" is only a meaningful assertion where invoices actually exist.
+  471 |   test.describe('TC:16884 - Invoices Visibility Combinations (Price Visibility)', () => {
+  472 |     test('Step 2: Sub=Yes, Ent=Yes => Invoices visible', async ({ page }) => {
+  473 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'Yes', INVOICES_ENTERPRISE_ID);
+  474 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Yes', INVOICES_ENTERPRISE_ID);
+  475 | 
+  476 |       await setupOrdererGrowerUser(page, INVOICES_ENTERPRISE_ID);
+  477 |       const invoicesVisible = await checkInvoicesVisibility(page);
+  478 |       expect(invoicesVisible, 'Invoices should be visible with Price=Yes at both levels').toBe(true);
+  479 |     });
+  480 | 
+  481 |     test('Step 4: Sub=Yes, Ent=No => Invoices NOT visible', async ({ page }) => {
+  482 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'Yes', INVOICES_ENTERPRISE_ID);
+  483 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'No', INVOICES_ENTERPRISE_ID);
+  484 | 
+  485 |       await setupOrdererGrowerUser(page, INVOICES_ENTERPRISE_ID);
+  486 |       const invoicesVisible = await checkInvoicesVisibility(page);
+> 487 |       expect(invoicesVisible, 'Invoices should NOT be visible with Enterprise Price=No').toBe(false);
+      |                                                                                          ^ Error: Invoices should NOT be visible with Enterprise Price=No
+  488 |     });
+  489 |   });
+  490 | 
+  491 |   // See the TC:16884 note - section-toggle steps (4-15) are out of scope; this covers the Price fallback.
+  492 |   test.describe('TC:16885 - Invoices Visibility Fallback (Price Visibility)', () => {
+  493 |     test('Step 2: Sub=No, Ent=Undefined => Invoices NOT visible', async ({ page }) => {
+  494 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'No', INVOICES_ENTERPRISE_ID);
+  495 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(
+  496 |         page,
+  497 |         'Undefined',
+  498 |         INVOICES_ENTERPRISE_ID,
+  499 |       );
+  500 | 
+  501 |       await setupOrdererGrowerUser(page, INVOICES_ENTERPRISE_ID);
+  502 |       const invoicesVisible = await checkInvoicesVisibility(page);
+  503 |       expect(invoicesVisible, 'Invoices should NOT be visible (Price falls back to Subsidiary=No)').toBe(false);
+  504 |     });
+  505 | 
+  506 |     test('Step 3: Sub=No, Ent=Yes => Invoices visible', async ({ page }) => {
+  507 |       originalState.subsidiaryPriceVisibility = await setSubsidiaryPriceVisibility(page, 'No', INVOICES_ENTERPRISE_ID);
+  508 |       originalState.enterprisePriceVisibility = await setEnterprisePriceVisibility(page, 'Yes', INVOICES_ENTERPRISE_ID);
+  509 | 
+  510 |       await setupOrdererGrowerUser(page, INVOICES_ENTERPRISE_ID);
+  511 |       const invoicesVisible = await checkInvoicesVisibility(page);
+  512 |       expect(invoicesVisible, 'Invoices should be visible (Enterprise=Yes overrides Subsidiary=No)').toBe(true);
+  513 |     });
+  514 |   });
+  515 | 
+  516 |   // Steps 3,5,7 (user-level combinations) are out of scope: user-level permission control is not
+  517 |   // exposed in the admin UI, which offers Subsidiary and Enterprise settings only.
+  518 |   test.describe('TC:20074 - Create Location Button Visibility Combinations', () => {
+  519 |     test('Step 2: Subsidiary=Yes, Enterprise=Yes => Button visible', async ({ page }) => {
+  520 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'Yes');
+  521 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'Yes');
+  522 | 
+  523 |       await setupLocationsAdminUser(page);
+  524 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  525 |       expect(buttonVisible, 'Create Location button should be visible with Subsidiary=Yes, Enterprise=Yes').toBe(true);
+  526 |     });
+  527 | 
+  528 |     test('Step 4: Subsidiary=Yes, Enterprise=No => Button NOT visible', async ({ page }) => {
+  529 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'Yes');
+  530 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'No');
+  531 | 
+  532 |       await setupLocationsAdminUser(page);
+  533 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  534 |       expect(buttonVisible, 'Create Location button should NOT be visible with Subsidiary=Yes, Enterprise=No').toBe(
+  535 |         false,
+  536 |       );
+  537 |     });
+  538 | 
+  539 |     test('Step 6: Subsidiary=No, Enterprise=No => Button NOT visible', async ({ page }) => {
+  540 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'No');
+  541 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'No');
+  542 | 
+  543 |       await setupLocationsAdminUser(page);
+  544 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  545 |       expect(buttonVisible, 'Create Location button should NOT be visible with Subsidiary=No, Enterprise=No').toBe(
+  546 |         false,
+  547 |       );
+  548 |     });
+  549 | 
+  550 |     test('Step 8: Subsidiary=No, Enterprise=Yes => Button visible', async ({ page }) => {
+  551 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'No');
+  552 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'Yes');
+  553 | 
+  554 |       await setupLocationsAdminUser(page);
+  555 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  556 |       expect(buttonVisible, 'Create Location button should be visible with Subsidiary=No, Enterprise=Yes').toBe(true);
+  557 |     });
+  558 | 
+  559 |     test.skip('Steps 3,5,7 - User-level combinations', () => {
+  560 |       test.skip(true, 'User-level permission control not located in admin UI (Subsidiary/Enterprise settings only)');
+  561 |     });
+  562 |   });
+  563 | 
+  564 |   // Steps 8,9,10 (user-level overrides) are out of scope: user-level permission control is not
+  565 |   // exposed in the admin UI, which offers Subsidiary and Enterprise settings only.
+  566 |   test.describe('TC:20075 - Create Location Button Fallback (Undefined)', () => {
+  567 |     test('Step 2: Subsidiary=No, Enterprise=Undefined => Button NOT visible', async ({ page }) => {
+  568 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'No');
+  569 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'Undefined');
+  570 | 
+  571 |       await setupLocationsAdminUser(page);
+  572 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  573 |       expect(buttonVisible, 'Button should NOT be visible (fallback to Subsidiary=No)').toBe(false);
+  574 |     });
+  575 | 
+  576 |     test('Step 3: Subsidiary=No, Enterprise=Yes => Button visible', async ({ page }) => {
+  577 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'No');
+  578 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'Yes');
+  579 | 
+  580 |       await setupLocationsAdminUser(page);
+  581 |       const buttonVisible = await checkCreateLocationButtonVisibility(page);
+  582 |       expect(buttonVisible, 'Button should be visible (Enterprise=Yes overrides Subsidiary=No)').toBe(true);
+  583 |     });
+  584 | 
+  585 |     test('Step 4: Subsidiary=No, Enterprise=No => Button NOT visible', async ({ page }) => {
+  586 |       originalState.subsidiaryCanCreateLocations = await setSubsidiaryCanCreateLocations(page, 'No');
+  587 |       originalState.enterpriseCanCreateLocations = await setEnterpriseCanCreateLocations(page, 'No');
+```
