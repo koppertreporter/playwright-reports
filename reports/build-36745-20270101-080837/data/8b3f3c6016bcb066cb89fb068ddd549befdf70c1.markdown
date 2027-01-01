@@ -1,0 +1,291 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_4.spec.ts >> Planner - Add Product Modal >> TC:18792 - [Order Reference Tooltip] Verify order reference tooltip
+- Location: playwright/specs/planner_4.spec.ts:3736:7
+
+# Error details
+
+```
+Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2027-01-14"]') resolved to 2 elements:
+    1) <input readonly value="104" type="number" class="sc-ePDLzJ gIMjyu" data-testid="orderable-cell:Halyosan/single bag of 2 traps:2027-01-14"/> aka getByTestId('orderable-cell:Halyosan/single bag of 2 traps:2027-01-14').first()
+    2) <input value="" type="text" inputmode="numeric" class="sc-ePDLzJ hXDelN" data-testid="orderable-cell:Halyosan/single bag of 2 traps:2027-01-14"/> aka getByTestId('orderable-cell:Halyosan/single bag of 2 traps:2027-01-14').nth(1)
+
+Call log:
+  - waiting for locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2027-01-14"]')
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeobzBVtL
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeobzBVtL!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  3679 | 
+  3680 |     const selectedPestButton = planner.addProductModalPestButtonByName('Aphids');
+  3681 |     const pestButtonText = await selectedPestButton.textContent();
+  3682 |     expect(pestButtonText, 'Selected pest should show with close icon').toContain('Aphids');
+  3683 | 
+  3684 |     const checkboxCountAfterFilter = await productCheckboxes.count();
+  3685 |     expect(checkboxCountAfterFilter, 'Product list should be filtered').toBeLessThan(initialCheckboxCount);
+  3686 | 
+  3687 |     const searchInput = planner.addProductModalSearchInput;
+  3688 |     await searchInput.fill('Aphidalia');
+  3689 |     await page.waitForTimeout(1000);
+  3690 | 
+  3691 |     const checkboxCountAfterSearch = await productCheckboxes.count();
+  3692 |     expect(checkboxCountAfterSearch, 'Search should further filter products').toBeGreaterThan(0);
+  3693 | 
+  3694 |     await searchInput.clear();
+  3695 |     await page.waitForTimeout(500);
+  3696 | 
+  3697 |     await searchInput.fill('Capsanem');
+  3698 |     await page.waitForTimeout(1000);
+  3699 | 
+  3700 |     const noResults = planner.addProductModalNoResults;
+  3701 |     const isNoResultsVisible = await noResults.isVisible().catch(() => false);
+  3702 |     const checkboxCountCapsanem = await productCheckboxes.count().catch(() => 0);
+  3703 | 
+  3704 |     expect(
+  3705 |       isNoResultsVisible || checkboxCountCapsanem === 0,
+  3706 |       'Product from different pest family should not be found',
+  3707 |     ).toBe(true);
+  3708 | 
+  3709 |     await searchInput.clear();
+  3710 |     await page.waitForTimeout(500);
+  3711 | 
+  3712 |     await planner.addProductModalCloseIcon.click();
+  3713 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  3714 | 
+  3715 |     await plannerPage.openAddProductModal(page);
+  3716 | 
+  3717 |     const showMoreButton = planner.addProductModalShowMoreButton;
+  3718 |     const showMoreVisible = await showMoreButton.isVisible().catch(() => false);
+  3719 | 
+  3720 |     if (showMoreVisible) {
+  3721 |       await showMoreButton.click();
+  3722 |       await page.waitForTimeout(500);
+  3723 |       await expect(showMoreButton).toBeHidden({ timeout: 10000 });
+  3724 |     }
+  3725 | 
+  3726 |     await planner.addProductModalCloseIcon.click();
+  3727 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  3728 | 
+  3729 |     await plannerPage.openAddProductModal(page);
+  3730 | 
+  3731 |     if (showMoreVisible) {
+  3732 |       await expect(showMoreButton).toBeVisible({ timeout: 10000 });
+  3733 |     }
+  3734 |   });
+  3735 | 
+  3736 |   test(`TC:18792 - [Order Reference Tooltip] Verify order reference tooltip`, async ({ page }) => {
+  3737 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  3738 |     userIdsToDelete.push(user.userId);
+  3739 | 
+  3740 |     await page.goto(urls.orderPlanner);
+  3741 |     await plannerPage.switchOrderMode(page, true);
+  3742 |     await plannerPage.ensureMatrixHasProducts(page);
+  3743 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  3744 | 
+  3745 |     const allInputs = planner.orderableInputs;
+  3746 |     const inputCount = await allInputs.count();
+  3747 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  3748 | 
+  3749 |     let targetInputTestId = '';
+  3750 |     let targetDate = '';
+  3751 | 
+  3752 |     for (let i = 0; i < inputCount; i++) {
+  3753 |       const input = allInputs.nth(i);
+  3754 |       const isReadonly = await input.getAttribute('readonly');
+  3755 |       if (isReadonly !== null) continue;
+  3756 | 
+  3757 |       const isEditable = await input.isEditable().catch(() => false);
+  3758 |       if (!isEditable) continue;
+  3759 | 
+  3760 |       const value = await input.inputValue();
+  3761 |       if (!value || value === '' || value === '0') {
+  3762 |         const testId = (await input.getAttribute('data-testid')) || '';
+  3763 |         const dateMatch = testId.match(/(\d{4})-(\d{2})-(\d{2})/);
+  3764 | 
+  3765 |         if (dateMatch) {
+  3766 |           const day = dateMatch[3];
+  3767 |           const month = dateMatch[2];
+  3768 |           targetDate = `${day}-${month}`;
+  3769 |           targetInputTestId = testId;
+  3770 |           break;
+  3771 |         }
+  3772 |       }
+  3773 |     }
+  3774 | 
+  3775 |     expect(targetInputTestId, 'Expected to find an orderable input').toBeTruthy();
+  3776 |     expect(targetDate, 'Expected to extract date from input').toBeTruthy();
+  3777 | 
+  3778 |     const targetInput = page.locator(`[data-testid="${targetInputTestId}"]`);
+> 3779 |     await targetInput.scrollIntoViewIfNeeded();
+       |                       ^ Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('[data-testid="orderable-cell:Halyosan/single bag of 2 traps:2027-01-14"]') resolved to 2 elements:
+  3780 |     await expect(targetInput).toBeEditable({ timeout: 10000 });
+  3781 | 
+  3782 |     await targetInput.click();
+  3783 |     await targetInput.fill('5');
+  3784 |     await targetInput.press('Enter');
+  3785 | 
+  3786 |     const dateHeader = planner.dateHeaderByKey(targetDate);
+  3787 |     await dateHeader.scrollIntoViewIfNeeded();
+  3788 |     await expect(dateHeader).toBeVisible({ timeout: 10000 });
+  3789 |     const orderIcon = dateHeader.locator('svg').first();
+  3790 |     await expect(orderIcon).toBeVisible({ timeout: 30000 });
+  3791 | 
+  3792 |     await orderIcon.click();
+  3793 |     const popupVisible = await planner.dateHeaderPopup.isVisible({ timeout: 3000 }).catch(() => false);
+  3794 |     if (popupVisible) {
+  3795 |       const openButtons = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i });
+  3796 |       const buttonCount = await openButtons.count();
+  3797 |       if (buttonCount > 0) {
+  3798 |         await openButtons.first().click();
+  3799 |       }
+  3800 |     }
+  3801 | 
+  3802 |     await expect(planner.orderDetailsModal).toBeVisible({ timeout: 10000 });
+  3803 | 
+  3804 |     const orderReferenceInput = planner.orderDetailsModalOrderReferenceInput;
+  3805 |     await expect(orderReferenceInput).toBeVisible({ timeout: 10000 });
+  3806 | 
+  3807 |     const longText = 'ThisIsAVeryLongOrderReferenceText12345';
+  3808 |     // The field already carries the seeded reference, and the first fill() on a prefilled controlled
+  3809 |     // input is silently swallowed - click it first and assert the value landed.
+  3810 |     await setControlledFieldValue(orderReferenceInput, longText);
+  3811 | 
+  3812 |     await planner.orderDetailsModalTitle.click();
+  3813 | 
+  3814 |     await orderReferenceInput.hover();
+  3815 |     await page.waitForTimeout(1000);
+  3816 | 
+  3817 |     const inputBox = await orderReferenceInput.boundingBox();
+  3818 |     expect(inputBox).not.toBeNull();
+  3819 | 
+  3820 |     const actualValue = await orderReferenceInput.inputValue();
+  3821 |     expect(actualValue).toBe(longText);
+  3822 | 
+  3823 |     // Manually clicking the field after the truncation tooltip focuses it correctly,
+  3824 |     // but Playwright's synthetic click can race a React re-render that clears focus
+  3825 |     // for one frame. Retry until focus settles.
+  3826 |     await expect
+  3827 |       .poll(
+  3828 |         async () => {
+  3829 |           await orderReferenceInput.click();
+  3830 |           await page.waitForTimeout(100);
+  3831 |           return await orderReferenceInput.evaluate((el) => document.activeElement === el);
+  3832 |         },
+  3833 |         { timeout: 5000, message: 'Order reference input should be focused after click' },
+  3834 |       )
+  3835 |       .toBe(true);
+  3836 | 
+  3837 |     await orderReferenceInput.press('End');
+  3838 |     await page.waitForTimeout(300);
+  3839 | 
+  3840 |     await orderReferenceInput.press('Home');
+  3841 |     await page.waitForTimeout(300);
+  3842 | 
+  3843 |     await orderReferenceInput.press('ArrowRight');
+  3844 |     await page.waitForTimeout(300);
+  3845 | 
+  3846 |     await orderReferenceInput.press('ArrowLeft');
+  3847 |     await page.waitForTimeout(300);
+  3848 | 
+  3849 |     await planner.orderDetailsModalCloseIcon.click();
+  3850 |     await expect(planner.orderDetailsModal).not.toBeVisible({ timeout: 10000 });
+  3851 |   });
+  3852 | 
+  3853 |   test(`TC:19146 - [US] Check that dot is displayed instead of comma for US enterprises on planner`, async ({
+  3854 |     page,
+  3855 |   }) => {
+  3856 |     const US_ENTERPRISE_ID = 'ab1cc8bd-32d1-4047-bf24-8faebe9643ee';
+  3857 | 
+  3858 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, US_ENTERPRISE_ID);
+  3859 |     userIdsToDelete.push(user.userId);
+  3860 |     await cleanupOrdersIfNeeded(US_ENTERPRISE_ID);
+  3861 | 
+  3862 |     // The product tooltip only renders the "Price:" row when the enterprise has price visibility on.
+  3863 |     await setEnterprisePriceVisibility(US_ENTERPRISE_ID, true).catch(() => {});
+  3864 | 
+  3865 |     await page.goto(urls.orderPlanner);
+  3866 |     await plannerPage.switchOrderMode(page, true);
+  3867 | 
+  3868 |     // Self-seed the matrix so the currency-format assertion has product rows to run against; the US
+  3869 |     // test enterprise starts empty ("No order data") once seeded products are wiped by other tests.
+  3870 |     await plannerPage.ensureMatrixHasProducts(page).catch(() => {});
+  3871 | 
+  3872 |     // If the enterprise has no orderable products in its catalog to seed, there are no week headers
+  3873 |     // nor product rows to verify currency format on - skip rather than fail on a data precondition.
+  3874 |     const hasWeekHeaders = await planner.weekHeaders
+  3875 |       .first()
+  3876 |       .isVisible({ timeout: 30000 })
+  3877 |       .catch(() => false);
+  3878 |     if (!hasWeekHeaders) {
+  3879 |       test.skip(true, 'US test enterprise (2100 E. Artesia Blvd LLC) has no product/order data on the planner.');
+```

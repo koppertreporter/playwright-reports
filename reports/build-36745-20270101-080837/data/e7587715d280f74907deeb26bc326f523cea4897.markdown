@@ -1,0 +1,303 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_4.spec.ts >> Planner - Add Product Modal >> TC:18592 - [Preserved order details] Check if order details draft is cleaned after 'Your changes were discarded' modal appears
+- Location: playwright/specs/planner_4.spec.ts:2142:7
+
+# Error details
+
+```
+TimeoutError: locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('input[data-testid^="orderable-cell:"]').nth(4)
+    - locator resolved to <input readonly value="40" type="number" class="sc-ePDLzJ gIMjyu" data-testid="orderable-cell:1000 Raw Persimilis:2027-01-31"/>
+    - fill("4")
+  - attempting fill action
+    2 × waiting for element to be visible, enabled and editable
+      - element is not editable
+    - retrying fill action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and editable
+      - element is not editable
+    - retrying fill action
+      - waiting 100ms
+    60 × waiting for element to be visible, enabled and editable
+       - element is not editable
+     - retrying fill action
+       - waiting 500ms
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Alamos Farm
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeuhiJRXL
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeuhiJRXL!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail info@koppertonline.com" [ref=e35] [cursor=pointer]:
+                - /url: mailto:info@koppertonline.com
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: info@koppertonline.com
+                - img [ref=e39]
+              - link "phone +1 (800) 928-8827" [ref=e43] [cursor=pointer]:
+                - /url: tel:+1(800)928-8827
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +1 (800) 928-8827
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  2483 |       await page.reload();
+  2484 |       await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2485 |       await plannerPage.switchOrderMode(page, true);
+  2486 |       await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2487 | 
+  2488 |       await page.waitForTimeout(2000);
+  2489 | 
+  2490 |       const orderButtonVisible = await planner.orderButton.isVisible({ timeout: 3000 }).catch(() => false);
+  2491 |       if (orderButtonVisible) {
+  2492 |         await plannerPage.waitForOrderProcessingToComplete(page);
+  2493 |       }
+  2494 | 
+  2495 |       await dateHeader.scrollIntoViewIfNeeded();
+  2496 | 
+  2497 |       let orderIconAfterReload = await orderIcon.isVisible({ timeout: 3000 }).catch(() => false);
+  2498 |       if (orderIconAfterReload) {
+  2499 |         console.log('Warning: Order icon still visible after reload - cleaning up old saved order');
+  2500 | 
+  2501 |         // Housekeeping, not an assertion: zeroing the first cell re-renders the matrix and the second
+  2502 |         // one does not always come back (its product row can drop out entirely). Letting that abort the
+  2503 |         // run reports a cleanup problem as a test failure, so each step is best-effort.
+  2504 |         const zeroCell = async (testId: string) => {
+  2505 |           const cell = page.locator(`[data-testid="${testId}"]`);
+  2506 |           if (!(await cell.isVisible({ timeout: 5000 }).catch(() => false))) {
+  2507 |             console.log(`Cleanup: cell ${testId} is no longer on the matrix, skipping`);
+  2508 |             return;
+  2509 |           }
+  2510 |           await cell.scrollIntoViewIfNeeded();
+  2511 |           await cell.click();
+  2512 |           await cell.fill('0');
+  2513 |           await cell.press('Enter');
+  2514 | 
+  2515 |           if (await planner.deletingQuantitiesModal.isVisible({ timeout: 3000 }).catch(() => false)) {
+  2516 |             await planner.deletingQuantitiesModalConfirmButton.click();
+  2517 |             await expect(planner.deletingQuantitiesModal).not.toBeVisible({ timeout: 5000 });
+  2518 |           }
+  2519 | 
+  2520 |           await plannerPage.waitForOrderProcessingToComplete(page);
+  2521 |           await page.waitForTimeout(2000);
+  2522 |         };
+  2523 | 
+  2524 |         await zeroCell(targetTestId1);
+  2525 |         await zeroCell(targetTestId2);
+  2526 | 
+  2527 |         orderIconAfterReload = await orderIcon.isVisible({ timeout: 3000 }).catch(() => false);
+  2528 |         if (orderIconAfterReload) {
+  2529 |           console.log('Order icon still visible after cleanup - may be persistent database order');
+  2530 |         }
+  2531 |       }
+  2532 |     }
+  2533 | 
+  2534 |     await page.waitForTimeout(1000);
+  2535 | 
+  2536 |     let freshInput = null;
+  2537 |     let freshTargetDate = targetDate;
+  2538 |     const allInputsAfterDiscard = planner.orderableInputs;
+  2539 |     const countAfterDiscard = await allInputsAfterDiscard.count();
+  2540 | 
+  2541 |     for (let i = 0; i < countAfterDiscard; i++) {
+  2542 |       const input = allInputsAfterDiscard.nth(i);
+  2543 |       const testId = (await input.getAttribute('data-testid')) || '';
+  2544 | 
+  2545 |       if (testId.includes(targetDate)) {
+  2546 |         const isReadonly = await input.getAttribute('readonly');
+  2547 |         if (isReadonly !== null) continue;
+  2548 | 
+  2549 |         const value = await input.inputValue();
+  2550 |         if (!value || value === '' || value === '0') {
+  2551 |           freshInput = input;
+  2552 |           break;
+  2553 |         }
+  2554 |       }
+  2555 |     }
+  2556 | 
+  2557 |     if (!freshInput) {
+  2558 |       for (let i = 0; i < Math.min(countAfterDiscard, 100); i++) {
+  2559 |         const input = allInputsAfterDiscard.nth(i);
+  2560 |         const testId = (await input.getAttribute('data-testid')) || '';
+  2561 | 
+  2562 |         const isReadonly = await input.getAttribute('readonly');
+  2563 |         if (isReadonly !== null) continue;
+  2564 | 
+  2565 |         const value = await input.inputValue();
+  2566 |         if (!value || value === '' || value === '0') {
+  2567 |           freshInput = input;
+  2568 |           const dateMatch = testId.match(/(\d{4})-(\d{2})-(\d{2})/);
+  2569 |           if (dateMatch) {
+  2570 |             const day = dateMatch[3];
+  2571 |             const month = dateMatch[2];
+  2572 |             freshTargetDate = `${day}-${month}`;
+  2573 |           }
+  2574 |           break;
+  2575 |         }
+  2576 |       }
+  2577 |     }
+  2578 | 
+  2579 |     expect(freshInput).not.toBeNull();
+  2580 | 
+  2581 |     await freshInput!.scrollIntoViewIfNeeded();
+  2582 |     await freshInput!.click();
+> 2583 |     await freshInput!.fill('4');
+       |                       ^ TimeoutError: locator.fill: Timeout 30000ms exceeded.
+  2584 |     await freshInput!.press('Enter');
+  2585 | 
+  2586 |     await page.waitForTimeout(2000);
+  2587 | 
+  2588 |     const newDateHeader = planner.dateHeaderByKey(freshTargetDate);
+  2589 |     await newDateHeader.scrollIntoViewIfNeeded();
+  2590 |     const newOrderIcon = newDateHeader.locator('svg').first();
+  2591 | 
+  2592 |     await expect(newOrderIcon).toBeVisible({ timeout: 20000 });
+  2593 | 
+  2594 |     await newOrderIcon.click();
+  2595 |     const popupVisible3 = await planner.dateHeaderPopup.isVisible({ timeout: 3000 }).catch(() => false);
+  2596 |     if (popupVisible3) {
+  2597 |       const openButtons = planner.dateHeaderPopup.getByRole('button', { name: /^Open$/i });
+  2598 |       const buttonCount = await openButtons.count();
+  2599 |       if (buttonCount > 0) {
+  2600 |         await openButtons.first().click();
+  2601 |       }
+  2602 |     }
+  2603 | 
+  2604 |     await expect(planner.orderDetailsModal).toBeVisible({ timeout: 10000 });
+  2605 | 
+  2606 |     const orderNumberAfterDiscard = await planner.orderDetailsModalOrderNumberText.textContent().catch(() => '');
+  2607 |     const isOldSavedOrder = orderNumberAfterDiscard.includes('SO');
+  2608 | 
+  2609 |     if (isOldSavedOrder) {
+  2610 |       console.log(
+  2611 |         `Found old saved order (${orderNumberAfterDiscard}) when expecting fresh draft - this is from a previous test run`,
+  2612 |       );
+  2613 |     } else {
+  2614 |       await expect(orderReferenceInput).toBeVisible({ timeout: 10000 });
+  2615 |       const clearedOrderReference = await orderReferenceInput.inputValue();
+  2616 |       expect(clearedOrderReference).toBe('');
+  2617 | 
+  2618 |       await expect(orderNotesTextarea).toBeVisible({ timeout: 10000 });
+  2619 |       const clearedOrderNotes = await orderNotesTextarea.inputValue();
+  2620 |       expect(clearedOrderNotes).toBe('');
+  2621 | 
+  2622 |       const clearedShippingMethod = (await planner.shippingMethodSelectedValue.textContent())?.trim() || '';
+  2623 |       const isCleared =
+  2624 |         clearedShippingMethod === '' ||
+  2625 |         clearedShippingMethod.toLowerCase().includes('select') ||
+  2626 |         clearedShippingMethod !== selectedShippingMethod;
+  2627 | 
+  2628 |       expect(isCleared).toBeTruthy();
+  2629 |     }
+  2630 |   });
+  2631 | 
+  2632 |   test(`TC:19356 - [Leave guard] Check if leave guard doesn't appear after clicking on Cancel button on Order Details`, async ({
+  2633 |     page,
+  2634 |   }) => {
+  2635 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_SHIPPING_METHODS);
+  2636 |     userIdsToDelete.push(user.userId);
+  2637 |     await cleanupOrdersIfNeeded(ENTERPRISE_WITH_SHIPPING_METHODS);
+  2638 | 
+  2639 |     await page.goto(urls.orderPlanner);
+  2640 |     await plannerPage.switchOrderMode(page, true);
+  2641 |     await plannerPage.ensureMatrixHasProducts(page);
+  2642 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2643 | 
+  2644 |     const allInputs = planner.orderableInputs;
+  2645 |     const inputCount = await allInputs.count();
+  2646 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  2647 | 
+  2648 |     let greenOrderInputTestId = '';
+  2649 |     let greenDateKey = '';
+  2650 | 
+  2651 |     for (let i = 0; i < inputCount; i++) {
+  2652 |       const input = allInputs.nth(i);
+  2653 |       const isReadonly = await input.getAttribute('readonly');
+  2654 |       if (isReadonly !== null) continue;
+  2655 | 
+  2656 |       const isEditable = await input.isEditable().catch(() => false);
+  2657 |       if (!isEditable) continue;
+  2658 | 
+  2659 |       const value = await input.inputValue();
+  2660 |       if (!value || value === '' || value === '0') {
+  2661 |         const testId = (await input.getAttribute('data-testid')) || '';
+  2662 |         const dateMatch = testId.match(/(\d{4})-(\d{2})-(\d{2})/);
+  2663 |         if (dateMatch) {
+  2664 |           const day = dateMatch[3];
+  2665 |           const month = dateMatch[2];
+  2666 |           greenDateKey = `${day}-${month}`;
+  2667 |           greenOrderInputTestId = testId;
+  2668 |           break;
+  2669 |         }
+  2670 |       }
+  2671 |     }
+  2672 | 
+  2673 |     expect(greenOrderInputTestId, 'Expected to find an orderable input for green order').toBeTruthy();
+  2674 |     expect(greenDateKey, 'Expected to extract date key').toBeTruthy();
+  2675 | 
+  2676 |     const greenOrderInput = page.locator(`[data-testid="${greenOrderInputTestId}"]`);
+  2677 |     await greenOrderInput.scrollIntoViewIfNeeded();
+  2678 |     await expect(greenOrderInput).toBeEditable({ timeout: 10000 });
+  2679 |     await greenOrderInput.click();
+  2680 |     await greenOrderInput.fill('5');
+  2681 |     await greenOrderInput!.press('Enter');
+  2682 | 
+  2683 |     const greenDateHeader = planner.dateHeaderByKey(greenDateKey);
+```

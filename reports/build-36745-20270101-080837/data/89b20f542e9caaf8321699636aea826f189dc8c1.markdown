@@ -1,0 +1,287 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_3.spec.ts >> Planner - Product Availability >> TC:14024 - [Planner navigation by keyboard] Check navigation
+- Location: playwright/specs/planner_3.spec.ts:1722:7
+
+# Error details
+
+```
+Error: expect(received).not.toBe(expected) // Object.is equality
+
+Expected: not "orderable-cell:Pherodis Halyomorpha halys (bag with 2 capsules):2027-01-11"
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeHtpzQzI
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeHtpzQzI!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1664 |       if (confirmationVisible) {
+  1665 |         await orders.orderConfirmationConfirmButton.click();
+  1666 |         await expect(orders.orderConfirmationModalTitle).toBeHidden({ timeout: 10000 });
+  1667 |       }
+  1668 | 
+  1669 |       await expect(orders.saveButtonDisabled).toBeVisible({ timeout: 10000 });
+  1670 |     },
+  1671 |   );
+  1672 | 
+  1673 |   test(`TC:16299 - [Scroll] Check the matrix page scrolling`, async ({ page }) => {
+  1674 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1675 |     userIdsToDelete.push(user.userId);
+  1676 | 
+  1677 |     await page.goto(urls.planner);
+  1678 |     await plannerPage.switchOrderMode(page, true);
+  1679 |     await plannerPage.ensureMatrixHasProducts(page);
+  1680 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1681 | 
+  1682 |     const isPageScrollable = await page.evaluate(() => {
+  1683 |       return document.documentElement.scrollHeight > document.documentElement.clientHeight;
+  1684 |     });
+  1685 | 
+  1686 |     if (isPageScrollable) {
+  1687 |       await page.keyboard.press('PageDown');
+  1688 |       await page.waitForTimeout(500);
+  1689 | 
+  1690 |       const scrollYAfterPageDown = await page.evaluate(() => window.scrollY || document.documentElement.scrollTop);
+  1691 |       expect(scrollYAfterPageDown).toBeGreaterThan(0);
+  1692 | 
+  1693 |       await page.keyboard.press('PageUp');
+  1694 |       await page.waitForTimeout(500);
+  1695 | 
+  1696 |       const scrollYAfterPageUp = await page.evaluate(() => window.scrollY || document.documentElement.scrollTop);
+  1697 |       expect(scrollYAfterPageUp).toBeLessThan(scrollYAfterPageDown);
+  1698 |     }
+  1699 | 
+  1700 |     await plannerPage.switchOrderMode(page, false);
+  1701 |     await expect(planner.orderModeToggle).not.toBeChecked();
+  1702 | 
+  1703 |     const isPageScrollableOff = await page.evaluate(() => {
+  1704 |       return document.documentElement.scrollHeight > document.documentElement.clientHeight;
+  1705 |     });
+  1706 | 
+  1707 |     if (isPageScrollableOff) {
+  1708 |       await page.keyboard.press('PageDown');
+  1709 |       await page.waitForTimeout(500);
+  1710 | 
+  1711 |       const scrollYAfterPageDown = await page.evaluate(() => window.scrollY || document.documentElement.scrollTop);
+  1712 |       expect(scrollYAfterPageDown).toBeGreaterThan(0);
+  1713 | 
+  1714 |       await page.keyboard.press('PageUp');
+  1715 |       await page.waitForTimeout(500);
+  1716 | 
+  1717 |       const scrollYAfterPageUp = await page.evaluate(() => window.scrollY || document.documentElement.scrollTop);
+  1718 |       expect(scrollYAfterPageUp).toBeLessThan(scrollYAfterPageDown);
+  1719 |     }
+  1720 |   });
+  1721 | 
+  1722 |   test(`TC:14024 - [Planner navigation by keyboard] Check navigation`, async ({ page }) => {
+  1723 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1724 |     userIdsToDelete.push(user.userId);
+  1725 | 
+  1726 |     await page.goto(urls.planner);
+  1727 |     await plannerPage.switchOrderMode(page, true);
+  1728 |     await plannerPage.ensureMatrixHasProducts(page);
+  1729 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1730 | 
+  1731 |     const writableInputs = page.locator('input[data-testid^="orderable-cell:"]:not([readonly])');
+  1732 |     await expect(writableInputs.first()).toBeVisible({ timeout: 10000 });
+  1733 |     const inputCount = await writableInputs.count();
+  1734 |     expect(inputCount).toBeGreaterThan(3);
+  1735 | 
+  1736 |     const getActiveElementInfo = async () => {
+  1737 |       return await page.evaluate(() => {
+  1738 |         const activeEl = document.activeElement as HTMLElement;
+  1739 |         return {
+  1740 |           testId: activeEl?.getAttribute('data-testid') || '',
+  1741 |           tagName: activeEl?.tagName || '',
+  1742 |           isOrderableInput:
+  1743 |             activeEl instanceof HTMLInputElement &&
+  1744 |             (activeEl.getAttribute('data-testid') || '').startsWith('orderable-cell:'),
+  1745 |           isReadonly: activeEl instanceof HTMLInputElement && activeEl.readOnly,
+  1746 |         };
+  1747 |       });
+  1748 |     };
+  1749 | 
+  1750 |     const targetInput = writableInputs.nth(2);
+  1751 |     await targetInput.scrollIntoViewIfNeeded();
+  1752 |     await targetInput.click({ timeout: 5000 });
+  1753 |     await page.waitForTimeout(300);
+  1754 | 
+  1755 |     const initialInfo = await getActiveElementInfo();
+  1756 |     expect(initialInfo.testId).toBeTruthy();
+  1757 |     expect(initialInfo.isOrderableInput).toBe(true);
+  1758 |     expect(initialInfo.isReadonly).toBe(false);
+  1759 | 
+  1760 |     await page.keyboard.press('Tab');
+  1761 |     await page.waitForTimeout(500);
+  1762 |     const afterTabInfo = await getActiveElementInfo();
+  1763 |     expect(afterTabInfo.testId).toBeTruthy();
+> 1764 |     expect(afterTabInfo.testId).not.toBe(initialInfo.testId);
+       |                                     ^ Error: expect(received).not.toBe(expected) // Object.is equality
+  1765 | 
+  1766 |     await page.keyboard.press('Shift+Tab');
+  1767 |     await page.waitForTimeout(500);
+  1768 |     const afterShiftTabInfo = await getActiveElementInfo();
+  1769 |     expect(afterShiftTabInfo.testId).toBe(initialInfo.testId);
+  1770 | 
+  1771 |     await targetInput.click();
+  1772 |     await page.waitForTimeout(300);
+  1773 | 
+  1774 |     await page.keyboard.press('Enter');
+  1775 |     await page.waitForTimeout(500);
+  1776 |     const afterEnterInfo = await getActiveElementInfo();
+  1777 |     expect(afterEnterInfo.testId).toBeTruthy();
+  1778 |     expect(afterEnterInfo.isOrderableInput).toBe(true);
+  1779 | 
+  1780 |     await page.keyboard.press('Shift+Enter');
+  1781 |     await page.waitForTimeout(500);
+  1782 |     const afterShiftEnterInfo = await getActiveElementInfo();
+  1783 |     expect(afterShiftEnterInfo.testId).toBeTruthy();
+  1784 |     expect(afterShiftEnterInfo.isOrderableInput).toBe(true);
+  1785 |   });
+  1786 | 
+  1787 |   test(`TC:12990 - Check the full location name is displayed on Planner page`, async ({ page }) => {
+  1788 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  1789 |     userIdsToDelete.push(user.userId);
+  1790 | 
+  1791 |     await page.goto(urls.planner);
+  1792 |     await plannerPage.switchOrderMode(page, true);
+  1793 |     await plannerPage.ensureMatrixHasProducts(page);
+  1794 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 30000 });
+  1795 | 
+  1796 |     await plannerPage.openLocationsDropdown(page);
+  1797 | 
+  1798 |     const allLocationOptions = planner.locationsOptionsExcludingSelectAll;
+  1799 |     const locationTexts = await allLocationOptions.allTextContents();
+  1800 |     const cleanedLocationNames = locationTexts
+  1801 |       .map((text) => text.replace(/✓/g, '').trim())
+  1802 |       .filter((name) => name && !name.toLowerCase().includes('select all'));
+  1803 | 
+  1804 |     expect(cleanedLocationNames.length).toBeGreaterThan(0);
+  1805 | 
+  1806 |     const longLocationName = cleanedLocationNames.find((name) => name.length > 30) || cleanedLocationNames[0];
+  1807 | 
+  1808 |     await plannerPage.setLocations(page, [longLocationName], true);
+  1809 |     await page.keyboard.press('Escape');
+  1810 |     await expect(planner.locationsDropdownPanel).not.toBeVisible();
+  1811 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  1812 | 
+  1813 |     const locationNameVisible = await page
+  1814 |       .locator('div, span, h1, h2, h3, h4, h5, h6')
+  1815 |       .filter({ hasText: longLocationName })
+  1816 |       .first()
+  1817 |       .isVisible({ timeout: 10000 })
+  1818 |       .catch(() => false);
+  1819 | 
+  1820 |     expect(locationNameVisible).toBe(true);
+  1821 | 
+  1822 |     const locationNameElement = page
+  1823 |       .locator('div, span, h1, h2, h3, h4, h5, h6')
+  1824 |       .filter({ hasText: longLocationName })
+  1825 |       .first();
+  1826 | 
+  1827 |     const locationNameText = await locationNameElement.textContent();
+  1828 |     expect(locationNameText).toContain(longLocationName);
+  1829 | 
+  1830 |     await plannerPage.switchOrderMode(page, false);
+  1831 |     await expect(planner.orderModeToggle).not.toBeChecked();
+  1832 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  1833 | 
+  1834 |     const locationNameVisibleOffMode = await page
+  1835 |       .locator('div, span, h1, h2, h3, h4, h5, h6')
+  1836 |       .filter({ hasText: longLocationName })
+  1837 |       .first()
+  1838 |       .isVisible({ timeout: 10000 })
+  1839 |       .catch(() => false);
+  1840 | 
+  1841 |     expect(locationNameVisibleOffMode).toBe(true);
+  1842 | 
+  1843 |     await plannerPage.switchOrderMode(page, true);
+  1844 |     await expect(planner.orderModeToggle).toBeChecked();
+  1845 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  1846 | 
+  1847 |     const productRowsCount = await planner.productRows.count();
+  1848 |     if (productRowsCount === 0) {
+  1849 |       await plannerPage.addProductFromPlanner(page, 'Aphidius');
+  1850 |       await page.waitForTimeout(1000);
+  1851 |       await plannerPage.addProductFromPlanner(page, 'Amblyseius');
+  1852 |       await page.waitForTimeout(1000);
+  1853 |       await plannerPage.addProductFromPlanner(page, 'Orius');
+  1854 |       await page.waitForTimeout(1000);
+  1855 |     }
+  1856 | 
+  1857 |     await expect(planner.productRows.first()).toBeVisible({ timeout: 10000 });
+  1858 | 
+  1859 |     const locationNameWithProducts = await page
+  1860 |       .locator('div, span, h1, h2, h3, h4, h5, h6')
+  1861 |       .filter({ hasText: longLocationName })
+  1862 |       .first()
+  1863 |       .isVisible({ timeout: 10000 })
+  1864 |       .catch(() => false);
+```

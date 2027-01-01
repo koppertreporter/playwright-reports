@@ -1,0 +1,289 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner_2.spec.ts >> Planner - Week Navigation >> TC:14137 - [Leave guard + Location drop-down] Check leave guard when unselecting the First Location + unsaved data
+- Location: playwright/specs/planner_2.spec.ts:2398:7
+
+# Error details
+
+```
+Error: Expected to find an empty editable input in the first location
+
+expect(received).toBeTruthy()
+
+Received: ""
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeuMFjdlI
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeuMFjdlI!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  2357 | 
+  2358 |     await expect(planner.addProductModal).toBeHidden({ timeout: 10000 });
+  2359 | 
+  2360 |     const productRows = planner.productRows;
+  2361 |     await expect(productRows.first()).toBeVisible({ timeout: 10000 });
+  2362 | 
+  2363 |     const addedProductText = await productRows.first().textContent();
+  2364 |     const productNameMatch = addedProductText?.match(/^[^\n]+/);
+  2365 |     const addedProductName = productNameMatch ? productNameMatch[0].trim() : '';
+  2366 | 
+  2367 |     await planner.productsSearchInput.fill(addedProductName);
+  2368 | 
+  2369 |     await expect(productRows.first()).toBeVisible({ timeout: 10000 });
+  2370 | 
+  2371 |     await planner.productsSearchInput.fill('NonExistentProduct12345XYZ');
+  2372 |     await page.waitForTimeout(500);
+  2373 | 
+  2374 |     await expect(planner.nothingMatchesMessage).toBeVisible({ timeout: 10000 });
+  2375 | 
+  2376 |     await plannerPage.switchOrderMode(page, false, { acceptTermsIfModal: false, assertFinalState: true });
+  2377 | 
+  2378 |     const nothingMatchesStillVisible = await planner.nothingMatchesMessage.isVisible().catch(() => false);
+  2379 |     expect(
+  2380 |       nothingMatchesStillVisible,
+  2381 |       'Expected "Nothing matches your search input" to still be displayed after switching to mode OFF',
+  2382 |     ).toBeTruthy();
+  2383 | 
+  2384 |     await planner.productsSearchInput.fill('');
+  2385 |     await page.waitForTimeout(500);
+  2386 | 
+  2387 |     const productVisibleAfterReselect = await productRows
+  2388 |       .first()
+  2389 |       .isVisible({ timeout: 10000 })
+  2390 |       .catch(() => false);
+  2391 | 
+  2392 |     expect(
+  2393 |       productVisibleAfterReselect,
+  2394 |       'Expected product from search to be displayed after re-selecting location',
+  2395 |     ).toBeTruthy();
+  2396 |   });
+  2397 | 
+  2398 |   test(`TC:14137 - [Leave guard + Location drop-down] Check leave guard when unselecting the First Location + unsaved data`, async ({
+  2399 |     page,
+  2400 |   }) => {
+  2401 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  2402 |     userIdsToDelete.push(user.userId);
+  2403 |     await cleanupOrdersIfNeeded();
+  2404 | 
+  2405 |     await page.goto(urls.orderPlanner);
+  2406 | 
+  2407 |     await plannerPage.switchOrderMode(page, true);
+  2408 |     // ensureMatrixHasProducts may seed a product whose lead time makes every visible date readonly.
+  2409 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  2410 | 
+  2411 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  2412 | 
+  2413 |     await plannerPage.openLocationsDropdown(page);
+  2414 | 
+  2415 |     const allLocationOptions = planner.locationsOptionsExcludingSelectAll;
+  2416 |     const locationTexts = await allLocationOptions.allTextContents();
+  2417 |     const cleanedLocationNames = locationTexts
+  2418 |       .map((text) => text.replace(/✓/g, '').trim())
+  2419 |       .filter((name) => name && !name.toLowerCase().includes('select all'));
+  2420 | 
+  2421 |     expect(cleanedLocationNames.length, 'Expected at least one location for this enterprise').toBeGreaterThan(0);
+  2422 | 
+  2423 |     const firstLocationName = cleanedLocationNames[0];
+  2424 | 
+  2425 |     const firstLocationCheckbox = planner.locationOptionByName(firstLocationName);
+  2426 |     await expect(firstLocationCheckbox).toBeVisible({ timeout: 10000 });
+  2427 | 
+  2428 |     const isChecked = await isSelectOptionChecked(firstLocationCheckbox);
+  2429 |     expect(isChecked, 'Expected first location to be selected by default').toBeTruthy();
+  2430 | 
+  2431 |     await page.keyboard.press('Escape');
+  2432 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  2433 | 
+  2434 |     // A cell's data-testid carries no location, so with all locations shown it also matches the same product and
+  2435 |     // date in another location - look inside the first location's block. Not by position either: after the leave
+  2436 |     // guard's Cancel the planner re-renders and nth(i) can land on another, empty cell (nightly 36076).
+  2437 |     const firstLocationBlock = plannerPage.locationBlock(page, firstLocationName);
+  2438 |     const allInputs = firstLocationBlock.locator('input[data-testid^="orderable-cell:"]');
+  2439 |     const inputCount = await allInputs.count();
+  2440 |     let firstInputTestId = '';
+  2441 | 
+  2442 |     for (let i = 0; i < inputCount; i++) {
+  2443 |       const input = allInputs.nth(i);
+  2444 |       const isReadonly = await input.getAttribute('readonly');
+  2445 |       if (isReadonly !== null) continue;
+  2446 | 
+  2447 |       const isEditable = await input.isEditable().catch(() => false);
+  2448 |       if (!isEditable) continue;
+  2449 | 
+  2450 |       const currentVal = (await input.inputValue()).trim();
+  2451 |       if (currentVal !== '' && currentVal !== '0') continue;
+  2452 | 
+  2453 |       firstInputTestId = (await input.getAttribute('data-testid')) || '';
+  2454 |       if (firstInputTestId) break;
+  2455 |     }
+  2456 | 
+> 2457 |     expect(firstInputTestId, 'Expected to find an empty editable input in the first location').toBeTruthy();
+       |                                                                                                ^ Error: Expected to find an empty editable input in the first location
+  2458 | 
+  2459 |     const firstOrderableInput = firstLocationBlock.locator(`input[data-testid="${firstInputTestId}"]`);
+  2460 |     await firstOrderableInput.scrollIntoViewIfNeeded();
+  2461 |     await expect(firstOrderableInput).toBeEditable({ timeout: 10000 });
+  2462 | 
+  2463 |     await firstOrderableInput.click({ force: true });
+  2464 |     await firstOrderableInput.fill('');
+  2465 |     await firstOrderableInput.pressSequentially('10', { delay: 50 });
+  2466 |     await page.keyboard.press('Tab');
+  2467 | 
+  2468 |     await page.waitForTimeout(500);
+  2469 | 
+  2470 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  2471 | 
+  2472 |     await plannerPage.openLocationsDropdown(page);
+  2473 | 
+  2474 |     const locationCheckbox = planner.locationOptionByName(firstLocationName);
+  2475 |     await expect(locationCheckbox).toBeVisible({ timeout: 10000 });
+  2476 | 
+  2477 |     await locationCheckbox.click({ force: true });
+  2478 | 
+  2479 |     await expect(planner.leaveGuardModal).toBeVisible({ timeout: 10000 });
+  2480 | 
+  2481 |     await expect(planner.leaveGuardModal).toContainText(/Are you sure\?/i);
+  2482 |     await expect(planner.leaveGuardModal).toContainText(
+  2483 |       /You have unsaved data.*continuing will discard any unsaved data/i,
+  2484 |     );
+  2485 | 
+  2486 |     await expect(planner.leaveGuardDiscardButton).toBeVisible({ timeout: 10000 });
+  2487 |     await expect(planner.leaveGuardDiscardButton).toBeEnabled();
+  2488 | 
+  2489 |     await expect(planner.leaveGuardCancelButton).toBeVisible({ timeout: 10000 });
+  2490 |     await expect(planner.leaveGuardCancelButton).toBeEnabled();
+  2491 | 
+  2492 |     await planner.leaveGuardCancelButton.click();
+  2493 | 
+  2494 |     await expect(planner.leaveGuardModal).toBeHidden({ timeout: 10000 });
+  2495 | 
+  2496 |     await plannerPage.openLocationsDropdown(page);
+  2497 | 
+  2498 |     const locationCheckboxAfterCancel = planner.locationOptionByName(firstLocationName);
+  2499 |     await expect(locationCheckboxAfterCancel).toBeVisible({ timeout: 10000 });
+  2500 | 
+  2501 |     const stillChecked = await isSelectOptionChecked(locationCheckboxAfterCancel);
+  2502 |     expect(stillChecked, 'Expected first location to still be selected after clicking Cancel').toBeTruthy();
+  2503 | 
+  2504 |     await page.keyboard.press('Escape');
+  2505 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  2506 | 
+  2507 |     const inputValueAfterCancel = await firstOrderableInput.inputValue();
+  2508 |     expect(inputValueAfterCancel, 'Expected value to be displayed in input field after Cancel').toBe('10');
+  2509 | 
+  2510 |     await plannerPage.openLocationsDropdown(page);
+  2511 | 
+  2512 |     const locationCheckbox2 = planner.locationOptionByName(firstLocationName);
+  2513 |     await expect(locationCheckbox2).toBeVisible({ timeout: 10000 });
+  2514 | 
+  2515 |     await locationCheckbox2.click({ force: true });
+  2516 | 
+  2517 |     await expect(planner.leaveGuardModal).toBeVisible({ timeout: 10000 });
+  2518 | 
+  2519 |     await expect(planner.leaveGuardModal).toContainText(/Are you sure\?/i);
+  2520 |     await expect(planner.leaveGuardModal).toContainText(
+  2521 |       /You have unsaved data.*continuing will discard any unsaved data/i,
+  2522 |     );
+  2523 | 
+  2524 |     await expect(planner.leaveGuardDiscardButton).toBeVisible({ timeout: 10000 });
+  2525 |     await expect(planner.leaveGuardDiscardButton).toBeEnabled();
+  2526 | 
+  2527 |     await expect(planner.leaveGuardCancelButton).toBeVisible({ timeout: 10000 });
+  2528 |     await expect(planner.leaveGuardCancelButton).toBeEnabled();
+  2529 | 
+  2530 |     await planner.leaveGuardDiscardButton.click();
+  2531 | 
+  2532 |     await expect(planner.leaveGuardModal).toBeHidden({ timeout: 10000 });
+  2533 | 
+  2534 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  2535 | 
+  2536 |     await plannerPage.expectLocationCardHidden(page, firstLocationName);
+  2537 | 
+  2538 |     await plannerPage.openLocationsDropdown(page);
+  2539 | 
+  2540 |     const locationCheckboxFinal = planner.locationOptionByName(firstLocationName);
+  2541 |     await expect(locationCheckboxFinal).toBeVisible({ timeout: 10000 });
+  2542 | 
+  2543 |     const finalChecked = await isSelectOptionChecked(locationCheckboxFinal);
+  2544 |     expect(finalChecked, 'Expected first location to be unselected after clicking Discard').toBeFalsy();
+  2545 | 
+  2546 |     await page.keyboard.press('Escape');
+  2547 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  2548 | 
+  2549 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  2550 |   });
+  2551 | 
+  2552 |   test(`TC:14139 - [Leave guard + Location drop-down] Check leave guard when unselecting All Locations + unsaved changes`, async ({
+  2553 |     page,
+  2554 |   }) => {
+  2555 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  2556 |     userIdsToDelete.push(user.userId);
+  2557 | 
+```

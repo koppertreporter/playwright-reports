@@ -1,0 +1,239 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: lagBuster.spec.ts >> Planner - Lag Buster >> TC:14330 - Verify modal DOES appear when clients work on SAME location (editing)
+- Location: playwright/specs/lagBuster.spec.ts:623:7
+
+# Error details
+
+```
+Error: expect(locator).toHaveValue(expected) failed
+
+Locator:  locator('input[data-testid="orderable-cell:Addit/2,5l/NL:2027-01-11"]')
+Expected: "25"
+Received: "5"
+Timeout:  30000ms
+
+Call log:
+  - Expect "toHaveValue" with timeout 30000ms
+  - waiting for locator('input[data-testid="orderable-cell:Addit/2,5l/NL:2027-01-11"]')
+    64 × locator resolved to <input value="5" type="text" inputmode="numeric" class="sc-ePDLzJ hXDelN" data-testid="orderable-cell:Addit/2,5l/NL:2027-01-11"/>
+       - unexpected value "5"
+
+```
+
+```yaml
+- textbox: "5"
+```
+
+# Test source
+
+```ts
+  594 |     await plannerPage.ensureMatrixHasProducts(page2);
+  595 |     await expect(planner2.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  596 | 
+  597 |     const loc2InputsClient2 = planner2.orderableInputs;
+  598 |     const loc2CountClient2 = await loc2InputsClient2.count();
+  599 |     let inputLoc2Client2 = null as Awaited<ReturnType<typeof loc2InputsClient2.nth>> | null;
+  600 |     for (let i = 0; i < Math.min(loc2CountClient2, 200); i++) {
+  601 |       const inp = loc2InputsClient2.nth(i);
+  602 |       if (!(await inp.isEditable().catch(() => false))) continue;
+  603 |       const value = (await inp.inputValue()).trim();
+  604 |       if (value && value !== '0') continue;
+  605 |       inputLoc2Client2 = inp;
+  606 |       break;
+  607 |     }
+  608 |     expect(inputLoc2Client2, 'Expected Client 2 editable input on Location 2').toBeTruthy();
+  609 | 
+  610 |     await inputLoc2Client2!.scrollIntoViewIfNeeded();
+  611 |     await inputLoc2Client2!.click();
+  612 |     await inputLoc2Client2!.fill('6');
+  613 |     await inputLoc2Client2!.press('Tab');
+  614 |     await page2.waitForTimeout(1000);
+  615 | 
+  616 |     // Verify: qty 6 is entered but not ordered (no Order clicked for Location 2)
+  617 |     const loc2ValueClient2 = await inputLoc2Client2!.inputValue();
+  618 |     expect(loc2ValueClient2, 'Qty 6 on Location 2 should be entered but not ordered').toBe('6');
+  619 | 
+  620 |     await context2.close();
+  621 |   });
+  622 | 
+  623 |   test(`TC:14330 - Verify modal DOES appear when clients work on SAME location (editing)`, async ({
+  624 |     page,
+  625 |     browser,
+  626 |   }) => {
+  627 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  628 |     userIdsToDelete.push(user1.userId);
+  629 | 
+  630 |     await page.goto(urls.orderPlanner);
+  631 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  632 |     await page.waitForTimeout(3000);
+  633 | 
+  634 |     const locationName = await selectSingleLocation(page, planner);
+  635 | 
+  636 |     await plannerPage.switchOrderMode(page, true);
+  637 |     await plannerPage.ensureMatrixHasProducts(page);
+  638 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  639 |     await page.waitForTimeout(2000);
+  640 | 
+  641 |     const allInputs = planner.orderableInputs;
+  642 |     const inputCount = await allInputs.count();
+  643 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  644 | 
+  645 |     let targetTestId = '';
+  646 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  647 |       const tempInput = allInputs.nth(i);
+  648 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  649 |       if (!isEditable) continue;
+  650 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  651 |       if (isDisabled) continue;
+  652 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  653 |       if (!testId) continue;
+  654 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  655 |       if (!productMatch) continue;
+  656 |       targetTestId = testId;
+  657 |       break;
+  658 |     }
+  659 |     expect(targetTestId, 'Expected to find an editable cell').toBeTruthy();
+  660 | 
+  661 |     const targetInput = page.locator(`input[data-testid="${targetTestId}"]`);
+  662 |     await targetInput.scrollIntoViewIfNeeded();
+  663 |     const savedValue = (await targetInput.inputValue()).trim();
+  664 |     const originalValue = String((parseInt(savedValue || '0', 10) || 0) + 10);
+  665 |     await targetInput.click();
+  666 |     await targetInput.fill(originalValue);
+  667 |     await targetInput.press('Tab');
+  668 |     await page.waitForTimeout(1000);
+  669 | 
+  670 |     await plannerPage.clickOrderButton(page);
+  671 |     await page.waitForTimeout(1000);
+  672 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  673 |     await planner.orderConfirmationModalConfirmButton.click();
+  674 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  675 |     await page.waitForTimeout(3000);
+  676 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  677 |     await page.waitForTimeout(2000);
+  678 | 
+  679 |     const { context2, page2, planner2 } = await setupClient2(browser, user1, locationName);
+  680 | 
+  681 |     const targetInputClient2 = page2.locator(`input[data-testid="${targetTestId}"]`);
+  682 |     await targetInputClient2.scrollIntoViewIfNeeded();
+  683 |     await expect(targetInputClient2).toBeVisible({ timeout: 10000 });
+  684 | 
+  685 |     const newValue1 = String(Number(originalValue) + 10);
+  686 |     await targetInput.scrollIntoViewIfNeeded();
+  687 |     await targetInput.click();
+  688 |     await targetInput.fill(newValue1);
+  689 |     await targetInput.press('Tab');
+  690 |     await page.waitForTimeout(1000);
+  691 |     await confirmOrderOnClient1(page);
+  692 | 
+  693 |     // Wait for client 2 to auto-sync before it makes changes
+> 694 |     await expect(targetInputClient2).toHaveValue(newValue1, { timeout: 30000 });
+      |                                      ^ Error: expect(locator).toHaveValue(expected) failed
+  695 | 
+  696 |     await targetInputClient2.scrollIntoViewIfNeeded();
+  697 |     await targetInputClient2.click();
+  698 |     await targetInputClient2.fill('999');
+  699 |     await page2.waitForTimeout(1000);
+  700 | 
+  701 |     const newValue2 = String(Number(newValue1) + 100);
+  702 |     await targetInput.scrollIntoViewIfNeeded();
+  703 |     await targetInput.click();
+  704 |     await targetInput.fill(newValue2);
+  705 |     await targetInput.press('Tab');
+  706 |     await page.waitForTimeout(1000);
+  707 |     await plannerPage.confirmOrdering(page);
+  708 |     await page.waitForTimeout(3000);
+  709 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  710 |     await page.waitForTimeout(2000);
+  711 | 
+  712 |     await verifyDiscardedModal(page2, planner2, locationName);
+  713 | 
+  714 |     await expect(targetInputClient2).toHaveValue(newValue2, { timeout: 30000 });
+  715 | 
+  716 |     await context2.close();
+  717 |   });
+  718 | 
+  719 |   test(`TC:14341 - Check 'Your changes were discarded' modal after create a few orders on a few locations at the same time`, async ({
+  720 |     page,
+  721 |     browser,
+  722 |   }) => {
+  723 |     const user1 = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  724 |     userIdsToDelete.push(user1.userId);
+  725 | 
+  726 |     await page.goto(urls.orderPlanner);
+  727 |     await expect(planner.orderModeToggle).toBeVisible({ timeout: 30000 });
+  728 |     await page.waitForTimeout(3000);
+  729 | 
+  730 |     const locationNames = await selectTwoLocations(page, planner);
+  731 | 
+  732 |     await plannerPage.switchOrderMode(page, true);
+  733 |     await plannerPage.ensureMatrixHasOrderableProducts(page, 2);
+  734 |     await expect(planner.weekHeaders.first()).toBeVisible({ timeout: 30000 });
+  735 |     await page.waitForTimeout(2000);
+  736 | 
+  737 |     const context2 = await browser.newContext();
+  738 |     const page2 = await context2.newPage();
+  739 |     const planner2 = plannerSelectors(page2);
+  740 | 
+  741 |     await login({ page: page2, acceptCookies: true, user: { email: user1.email, password: user1.password } });
+  742 |     await page2.goto(urls.orderPlanner);
+  743 |     // Client 1's product rows exist only in its own browser until it orders, so with no orders on the
+  744 |     // enterprise client 2's planner is legitimately empty - wait for the page, not for week headers.
+  745 |     await expect(planner2.orderModeToggle).toBeVisible({ timeout: 30000 });
+  746 |     await page2.waitForTimeout(3000);
+  747 | 
+  748 |     await plannerPage.setLocations(page2, locationNames, true);
+  749 |     await page2.keyboard.press('Escape').catch(() => {});
+  750 |     await page2.waitForTimeout(2000);
+  751 | 
+  752 |     await plannerPage.switchOrderMode(page2, true);
+  753 |     await expect(planner2.orderModeToggle).toBeChecked({ timeout: 30000 });
+  754 |     await page2.waitForTimeout(3000);
+  755 | 
+  756 |     // A cell's data-testid carries no location, so once both locations hold the same product a page-wide
+  757 |     // lookup matches a cell in each. Work inside the first location's block on both clients.
+  758 |     const location1Block = plannerPage.locationBlock(page, locationNames[0]);
+  759 |     const allInputs = location1Block.locator('input[data-testid^="orderable-cell:"]');
+  760 |     const inputCount = await allInputs.count();
+  761 |     expect(inputCount, 'Expected to have orderable inputs on planner').toBeGreaterThan(0);
+  762 | 
+  763 |     let targetTestId = '';
+  764 |     for (let i = 0; i < Math.min(inputCount, 200); i++) {
+  765 |       const tempInput = allInputs.nth(i);
+  766 |       const isEditable = await tempInput.isEditable().catch(() => false);
+  767 |       if (!isEditable) continue;
+  768 |       const isDisabled = await tempInput.isDisabled().catch(() => true);
+  769 |       if (isDisabled) continue;
+  770 |       const testId = (await tempInput.getAttribute('data-testid')) || '';
+  771 |       if (!testId) continue;
+  772 |       const productMatch = testId.match(/orderable-cell:([^:]+):/);
+  773 |       if (!productMatch) continue;
+  774 |       targetTestId = testId;
+  775 |       break;
+  776 |     }
+  777 |     expect(targetTestId, 'Expected to find an editable cell').toBeTruthy();
+  778 | 
+  779 |     const targetInput = location1Block.locator(`input[data-testid="${targetTestId}"]`);
+  780 |     await targetInput.scrollIntoViewIfNeeded();
+  781 |     const savedValue41 = (await targetInput.inputValue()).trim();
+  782 |     const firstOrderValue = String((parseInt(savedValue41 || '0', 10) || 0) + 10);
+  783 |     await targetInput.click();
+  784 |     await targetInput.fill(firstOrderValue);
+  785 |     await targetInput.press('Tab');
+  786 |     await page.waitForTimeout(1000);
+  787 | 
+  788 |     await plannerPage.clickOrderButton(page);
+  789 |     await page.waitForTimeout(1000);
+  790 |     await expect(planner.orderConfirmationModal).toBeVisible({ timeout: 10000 });
+  791 |     await planner.orderConfirmationModalConfirmButton.click();
+  792 |     await expect(planner.orderConfirmationModal).not.toBeVisible({ timeout: 10000 });
+  793 |     await page.waitForTimeout(3000);
+  794 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+```

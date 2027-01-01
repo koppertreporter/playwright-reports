@@ -1,0 +1,289 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner.spec.ts >> Planner >> TC:13415 - [Search + mode ON/OFF] Check Search for Latin product name on two locations
+- Location: playwright/specs/planner.spec.ts:169:7
+
+# Error details
+
+```
+Error: Expected latin names/subtitles to be visible under some product names
+
+expect(received).toBeTruthy()
+
+Received: false
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudezgYwwWh
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudezgYwwWh!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  1445 | 
+  1446 |   async setSingleLocationChecked(page: Page, locationName: string, checked: boolean) {
+  1447 |     const planner = plannerSelectors(page);
+  1448 |     await ensureLocationsDropdownOpen(planner);
+  1449 | 
+  1450 |     const opt = await findLocationOption(planner, page, locationName);
+  1451 |     await expect(opt, `Location option not found: "${locationName}"`).toBeVisible({ timeout: 10000 });
+  1452 | 
+  1453 |     if ((await isSelectOptionChecked(opt)) !== checked) {
+  1454 |       await opt.click({ force: true });
+  1455 |       await page.waitForTimeout(300);
+  1456 |     }
+  1457 |   },
+  1458 | 
+  1459 |   async activateLocationsSearch(page: Page) {
+  1460 |     const planner = plannerSelectors(page);
+  1461 |     await ensureLocationsDropdownOpen(planner);
+  1462 |     await expect(planner.locationsControlSearchIcon).toBeVisible({ timeout: 10000 });
+  1463 |     await planner.locationsControlSearchIcon.click({ force: true });
+  1464 |     await page.waitForTimeout(300);
+  1465 |   },
+  1466 | 
+  1467 |   async typeLocationsSearch(page: Page, text: string) {
+  1468 |     const planner = plannerSelectors(page);
+  1469 |     const input = planner.locationsComboboxInput;
+  1470 |     await expect(input).toHaveCount(1, { timeout: 10000 });
+  1471 | 
+  1472 |     await input.click({ force: true }).catch(() => {});
+  1473 |     await input.evaluate((el: HTMLInputElement) => {
+  1474 |       el.removeAttribute('readonly');
+  1475 |       el.readOnly = false;
+  1476 |       el.value = '';
+  1477 |     });
+  1478 |     await page.keyboard.press('ControlOrMeta+A').catch(() => {});
+  1479 |     await page.keyboard.press('Backspace').catch(() => {});
+  1480 | 
+  1481 |     if (text) {
+  1482 |       await page.keyboard.type(text, { delay: 20 });
+  1483 |     }
+  1484 |     await page.waitForTimeout(500);
+  1485 |   },
+  1486 | 
+  1487 |   async clearLocationsSearchViaButton(page: Page) {
+  1488 |     const planner = plannerSelectors(page);
+  1489 |     await expect(planner.locationsControlClearIcon).toBeVisible({ timeout: 10000 });
+  1490 |     await planner.locationsControlClearIcon.click({ force: true });
+  1491 |     await page.waitForTimeout(300);
+  1492 |   },
+  1493 | 
+  1494 |   async readLocationsControlTextClosed(page: Page): Promise<string> {
+  1495 |     const planner = plannerSelectors(page);
+  1496 |     await page.keyboard.press('Escape');
+  1497 |     await expect(planner.locationsDropdownPanel).toBeHidden({ timeout: 10000 });
+  1498 |     await page.waitForTimeout(400);
+  1499 |     return (await planner.locationsDropdown.innerText().catch(() => '')) || '';
+  1500 |   },
+  1501 | 
+  1502 |   async searchProducts(page: Page, text: string) {
+  1503 |     await this.openFromLeftNav(page);
+  1504 |     const planner = plannerSelectors(page);
+  1505 | 
+  1506 |     await expect(planner.productsSearchInput).toBeVisible({ timeout: 10000 });
+  1507 |     await planner.productsSearchInput.fill(text);
+  1508 |     await page.waitForTimeout(250);
+  1509 |   },
+  1510 | 
+  1511 |   async expectSomeProductRowsVisible(page: Page) {
+  1512 |     const rows = page.locator('[data-testid^="row:"]');
+  1513 |     await expect(rows.first()).toBeVisible({ timeout: 15000 });
+  1514 |   },
+  1515 | 
+  1516 |   async verifyNothingMatches(page: Page) {
+  1517 |     const planner = plannerSelectors(page);
+  1518 |     await expect(planner.nothingMatchesMessage).toBeVisible({ timeout: 10000 });
+  1519 |   },
+  1520 | 
+  1521 |   async expectHighlightsExist(page: Page, re: RegExp) {
+  1522 |     const planner = plannerSelectors(page);
+  1523 |     const marks = planner.highlightedMatches;
+  1524 |     await expect(marks.first()).toBeVisible({ timeout: 10000 });
+  1525 | 
+  1526 |     const any = await marks.evaluateAll((els, pattern) => {
+  1527 |       const r = new RegExp((pattern as any).source, (pattern as any).flags);
+  1528 |       return els.some((el) => r.test((el.textContent || '').trim()));
+  1529 |     }, re);
+  1530 | 
+  1531 |     expect(any, `Expected at least one highlighted match to satisfy ${re}`).toBeTruthy();
+  1532 |   },
+  1533 | 
+  1534 |   async expectLatinNamesVisible(page: Page) {
+  1535 |     const rows = page.locator('[data-testid^="row:"]');
+  1536 |     await expect(rows.first()).toBeVisible({ timeout: 15000 });
+  1537 | 
+  1538 |     const hasTwoLines = await rows.evaluateAll((els) =>
+  1539 |       els.some((el) => {
+  1540 |         const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+  1541 |         return text.length > 15 && /[a-zA-Z].*[a-zA-Z]/.test(text);
+  1542 |       }),
+  1543 |     );
+  1544 | 
+> 1545 |     expect(hasTwoLines, 'Expected latin names/subtitles to be visible under some product names').toBeTruthy();
+       |                                                                                                  ^ Error: Expected latin names/subtitles to be visible under some product names
+  1546 |   },
+  1547 | 
+  1548 |   async expectNoLocationSearchMatches(page: Page) {
+  1549 |     const planner = plannerSelectors(page);
+  1550 |     await expect(planner.nothingMatchesMessage).toBeVisible({ timeout: 10000 });
+  1551 |   },
+  1552 | 
+  1553 |   async expectHasLocationSearchMatches(page: Page) {
+  1554 |     const planner = plannerSelectors(page);
+  1555 |     await expect(planner.nothingMatchesMessage).toBeHidden({ timeout: 10000 });
+  1556 | 
+  1557 |     const names = await getVisibleLocationOptionNames(planner);
+  1558 |     expect(names.length, 'Expected at least one matching location option').toBeGreaterThan(0);
+  1559 |   },
+  1560 | 
+  1561 |   async expectProductsSearchValue(page: Page, expected: string) {
+  1562 |     const planner = plannerSelectors(page);
+  1563 |     await expect(planner.productsSearchInput).toBeVisible({ timeout: 10000 });
+  1564 |     await expect(planner.productsSearchInput).toHaveValue(expected, { timeout: 10000 });
+  1565 |   },
+  1566 | 
+  1567 |   async clickFirstProductInfoTooltip(page: Page) {
+  1568 |     const row = page.locator('[data-testid^="row:"]').first();
+  1569 |     await expect(row).toBeVisible({ timeout: 20000 });
+  1570 | 
+  1571 |     const wrapper = page.locator('div:has(> svg.hover-icon)').filter({ has: row }).first();
+  1572 | 
+  1573 |     await expect(wrapper).toBeVisible({ timeout: 20000 });
+  1574 | 
+  1575 |     await wrapper.scrollIntoViewIfNeeded().catch(() => {});
+  1576 |     await wrapper.hover({ force: true });
+  1577 |     await page.waitForTimeout(150);
+  1578 | 
+  1579 |     const infoIcon = wrapper.locator('svg.hover-icon').first();
+  1580 | 
+  1581 |     await infoIcon.click({ force: true });
+  1582 | 
+  1583 |     await expect(page.locator('.ant-tooltip-inner[role="tooltip"]').first()).toBeVisible({ timeout: 15000 });
+  1584 |   },
+  1585 | 
+  1586 |   async clickProductInfoTooltipByName(page: Page, productName: string) {
+  1587 |     const rowHeader = page
+  1588 |       .locator('div.sc-kqGoIF')
+  1589 |       .filter({
+  1590 |         has: page
+  1591 |           .locator('[data-testid^="row:"]')
+  1592 |           .filter({ hasText: new RegExp(productName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }),
+  1593 |       })
+  1594 |       .first();
+  1595 | 
+  1596 |     await expect(rowHeader).toBeVisible({ timeout: 20000 });
+  1597 | 
+  1598 |     const infoIcon = rowHeader.locator('svg.hover-icon').first();
+  1599 |     await expect(infoIcon).toBeVisible({ timeout: 20000 });
+  1600 | 
+  1601 |     await infoIcon.click({ force: true });
+  1602 | 
+  1603 |     await expect(page.locator('.ant-tooltip-inner[role="tooltip"]').first()).toBeVisible({ timeout: 15000 });
+  1604 |   },
+  1605 | 
+  1606 |   async expectProductTooltipVisible(page: Page) {
+  1607 |     const planner = plannerSelectors(page);
+  1608 | 
+  1609 |     await expect(planner.productTooltip).toBeVisible({ timeout: 15000 });
+  1610 |     await expect(planner.productTooltipTitle).toBeVisible();
+  1611 |   },
+  1612 | 
+  1613 |   async closeProductTooltip(page: Page) {
+  1614 |     const planner = plannerSelectors(page);
+  1615 | 
+  1616 |     const visible = await planner.productTooltip.isVisible().catch(() => false);
+  1617 |     if (!visible) return;
+  1618 | 
+  1619 |     await planner.productTooltipCloseIcon.click({ force: true }).catch(async () => {
+  1620 |       await page.keyboard.press('Escape').catch(() => {});
+  1621 |     });
+  1622 | 
+  1623 |     await expect(planner.productTooltip).toBeHidden({ timeout: 15000 });
+  1624 |   },
+  1625 | 
+  1626 |   async openMoreInfoFromTooltip(page: Page) {
+  1627 |     const planner = plannerSelectors(page);
+  1628 | 
+  1629 |     await this.expectProductTooltipVisible(page);
+  1630 | 
+  1631 |     const [newPage] = await Promise.all([
+  1632 |       page.context().waitForEvent('page', { timeout: 15000 }),
+  1633 |       planner.productTooltipMoreInfoButton.click(),
+  1634 |     ]);
+  1635 | 
+  1636 |     await newPage.waitForLoadState('domcontentloaded');
+  1637 | 
+  1638 |     await expect(newPage).toHaveURL(/koppert\./i);
+  1639 | 
+  1640 |     await newPage.close().catch(() => {});
+  1641 |   },
+  1642 | 
+  1643 |   async openOrderDetailsFromPlannerByDate(page: Page, dateKey: string) {
+  1644 |     const headerBlock = page.locator(`div:has([data-testid="date-header:${dateKey}"])`).first();
+  1645 |     await expect(headerBlock).toBeVisible({ timeout: 30000 });
+```

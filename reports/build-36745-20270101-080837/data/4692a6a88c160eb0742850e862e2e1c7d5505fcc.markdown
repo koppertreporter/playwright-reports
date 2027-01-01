@@ -1,0 +1,271 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner.spec.ts >> Planner >> TC:17364 - [Cancellation] Order deleted from Planner when removing qty (empty)
+- Location: playwright/specs/planner.spec.ts:626:7
+
+# Error details
+
+```
+Error: Could not find an editable product cell without historical orders
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]: You're on DEVELOPMENT OR STAGE
+    - generic [ref=e6]:
+      - img [ref=e7] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Plkw P. van Geest Maasland B.V.
+        - generic [ref=e16] [cursor=pointer]:
+          - img "user" [ref=e17]:
+            - img [ref=e18]
+          - text: Playwright DudeYgPzFaS
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - heading "Hi, Playwright DudeYgPzFaS!" [level=1] [ref=e23]
+        - strong [ref=e25]: Welcome to Koppert One
+        - generic [ref=e26]:
+          - heading "Need help ?" [level=5] [ref=e27]
+          - separator [ref=e28]
+          - generic [ref=e29]:
+            - img [ref=e31]
+            - generic [ref=e32]:
+              - heading "Koppert One support" [level=5] [ref=e33]
+              - link "mail support@koppert.one" [ref=e35] [cursor=pointer]:
+                - /url: mailto:support@koppert.one
+                - img "mail" [ref=e36]:
+                  - img [ref=e37]
+                - text: support@koppert.one
+                - img [ref=e39]
+              - link "phone +31 1 051 405 17" [ref=e43] [cursor=pointer]:
+                - /url: tel:+31105140517
+                - img "phone" [ref=e44]:
+                  - img [ref=e45]
+                - text: +31 1 051 405 17
+                - img [ref=e47]
+      - generic [ref=e51]:
+        - generic [ref=e52] [cursor=pointer]:
+          - img [ref=e54]
+          - generic [ref=e57]: Order
+          - generic [ref=e59]: View, place and manage orders
+          - img [ref=e61]
+        - generic [ref=e63] [cursor=pointer]:
+          - img [ref=e65]
+          - generic [ref=e69]: Knowledge
+          - generic [ref=e71]: Explore chemical compatibility with Koppert's natural enemies and bumblebees
+          - img [ref=e73]
+        - generic [ref=e75] [cursor=pointer]:
+          - img [ref=e77]
+          - generic [ref=e79]: Scout
+          - generic [ref=e81]: Discover trends in pest development and beneficial insect counts to know when to act
+          - img [ref=e83]
+        - generic [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e89]: Organization
+          - generic [ref=e91]: Manage team members and their access to locations
+          - img [ref=e93]
+  - button "Feedback" [ref=e95] [cursor=pointer]:
+    - generic [ref=e97]: Feedback
+```
+
+# Test source
+
+```ts
+  569 | 
+  570 |     await page.goto(urls.orderPlanner ?? '/apps/order/planner');
+  571 |     await plannerPage.switchOrderMode(page, true);
+  572 |     await showOnlyFirstLocation(page);
+  573 |     // ensureMatrixHasProducts may seed a product whose lead time makes every visible date readonly.
+  574 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  575 | 
+  576 |     // The edits below go into the order just placed: wait until the planner has it from a fresh snapshot,
+  577 |     // or the live-sync push that delivers it discards those edits ("Your changes were discarded").
+  578 |     const orderSync = plannerPage.trackOwnOrderSync(page);
+  579 |     let testId: string;
+  580 |     let orderedValue: string;
+  581 |     try {
+  582 |       ({ testId, orderedValue } = await plannerPage.createOrderFromPlannerBySettingAnyQty(page, '5'));
+  583 |       await orderSync.waitForSync();
+  584 |     } finally {
+  585 |       orderSync.stop();
+  586 |     }
+  587 | 
+  588 |     await page.waitForLoadState('domcontentloaded');
+  589 | 
+  590 |     let input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  591 |     await expect(input).toBeVisible({ timeout: 30000 });
+  592 |     await expect(input).toBeEditable({ timeout: 30000 });
+  593 | 
+  594 |     await plannerPage.setPlannerQtyAndCommit(page, input, '0');
+  595 |     await expect(input).toHaveValue('0', { timeout: 20000 });
+  596 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  597 | 
+  598 |     await plannerPage.discardChangesViaLeaveGuard(page);
+  599 | 
+  600 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  601 |     await expect(input).toBeVisible({ timeout: 30000 });
+  602 |     await expect(input).toHaveValue(orderedValue, { timeout: 20000 });
+  603 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  604 | 
+  605 |     await plannerPage.setPlannerQtyAndCommit(page, input, '0');
+  606 |     await expect(input).toHaveValue('0', { timeout: 20000 });
+  607 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  608 | 
+  609 |     await plannerPage.cancelDeletingQuantitiesModal(page);
+  610 | 
+  611 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  612 |     await expect(input).toBeVisible({ timeout: 30000 });
+  613 |     await expect(input).toHaveValue('0', { timeout: 20000 });
+  614 | 
+  615 |     await plannerPage.triggerDeletingQuantitiesModalByOrdering(page);
+  616 |     await plannerPage.confirmDeletingQuantitiesModal(page);
+  617 | 
+  618 |     // Step 6: the row stays with an empty cell. Stage removes the row instead once the planner has re-read an order
+  619 |     // it already holds (bug 25878), so this fails until that is fixed.
+  620 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  621 |     await expect(input).toBeVisible({ timeout: 30000 });
+  622 |     await expect(input).toHaveValue('', { timeout: 20000 });
+  623 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  624 |   });
+  625 | 
+  626 |   test(`TC:17364 - [Cancellation] Order deleted from Planner when removing qty (empty)`, async ({ page }) => {
+  627 |     const user = await ordersPage.setupOrdererUserWithEnterpriseAccess(page, corpnav, ENTERPRISE_WITH_DATA_ID);
+  628 |     userIdsToDelete.push(user.userId);
+  629 | 
+  630 |     await page.goto(urls.orderPlanner ?? '/apps/order/planner');
+  631 |     await plannerPage.switchOrderMode(page, true);
+  632 |     await showOnlyFirstLocation(page);
+  633 |     // ensureMatrixHasProducts may seed a product whose lead time makes every visible date readonly.
+  634 |     await plannerPage.ensureMatrixHasOrderableProducts(page);
+  635 |     // This case ends by asserting no Order button is left anywhere, so it has to start from a matrix
+  636 |     // with no pending edits - a draft another location is holding would keep one on screen.
+  637 |     await plannerPage.discardAllPendingPlannerChanges(page);
+  638 | 
+  639 |     await page.waitForLoadState('domcontentloaded');
+  640 | 
+  641 |     const allInputs = page.locator('input[data-testid^="orderable-cell:"]');
+  642 |     await expect(allInputs.first()).toBeVisible({ timeout: 30000 });
+  643 | 
+  644 |     const count = await allInputs.count();
+  645 |     let testId: string | null = null;
+  646 | 
+  647 |     for (let i = 0; i < Math.min(count, 50); i++) {
+  648 |       const tid = await allInputs.nth(i).getAttribute('data-testid');
+  649 |       if (tid && !tid.includes('Ervibank/500')) {
+  650 |         const inp = allInputs.nth(i);
+  651 |         const isVisible = await inp.isVisible().catch(() => false);
+  652 |         if (!isVisible) continue;
+  653 | 
+  654 |         const readonly = await inp.getAttribute('readonly');
+  655 |         if (readonly !== null) continue;
+  656 | 
+  657 |         const isEditable = await inp.isEditable().catch(() => false);
+  658 |         if (!isEditable) continue;
+  659 | 
+  660 |         const currentValue = await inp.inputValue();
+  661 |         if (currentValue === '' || currentValue === '0') {
+  662 |           testId = tid;
+  663 |           break;
+  664 |         }
+  665 |       }
+  666 |     }
+  667 | 
+  668 |     if (!testId) {
+> 669 |       throw new Error('Could not find an editable product cell without historical orders');
+      |             ^ Error: Could not find an editable product cell without historical orders
+  670 |     }
+  671 | 
+  672 |     let input = page.locator(`input[data-testid="${testId}"]`);
+  673 |     await input.scrollIntoViewIfNeeded();
+  674 |     await expect(input).toBeVisible({ timeout: 30000 });
+  675 |     await expect(input).toBeEditable({ timeout: 30000 });
+  676 | 
+  677 |     await plannerPage.setPlannerQtyAndCommit(page, input, '5');
+  678 |     await expect(input).toHaveValue('5', { timeout: 20000 });
+  679 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  680 | 
+  681 |     // Exact name: portal v1.19.0 (PR 4289) adds an "Order all" button next to the location's Order button.
+  682 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  683 |     await expect(orderBtn).toBeVisible({ timeout: 30000 });
+  684 |     await expect(orderBtn).toBeEnabled({ timeout: 30000 });
+  685 |     await orderBtn.click({ force: true });
+  686 |     await plannerPage.confirmOrderIfModalAppears(page);
+  687 |     await plannerPage.closeFirstOrderCongratulationsModalIfVisible(page);
+  688 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  689 | 
+  690 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  691 |     await expect(input).toBeVisible({ timeout: 30000 });
+  692 |     await expect(input).toBeEditable({ timeout: 30000 });
+  693 | 
+  694 |     await plannerPage.setPlannerQtyAndCommit(page, input, '');
+  695 | 
+  696 |     await page.waitForLoadState('domcontentloaded').catch(() => {});
+  697 | 
+  698 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  699 |     await expect(input).toBeVisible({ timeout: 30000 });
+  700 |     await expect(input).toHaveValue('', { timeout: 20000 });
+  701 | 
+  702 |     const buttonsVisible = await plannerPage.areOrderAndDiscardButtonsVisible(page);
+  703 |     if (buttonsVisible) {
+  704 |       await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  705 |     } else {
+  706 |       await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  707 |       await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  708 |     }
+  709 | 
+  710 |     await plannerPage.discardChangesViaLeaveGuard(page);
+  711 | 
+  712 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  713 |     const currentValue = await input.inputValue();
+  714 |     expect(currentValue).toBeTruthy();
+  715 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  716 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  717 | 
+  718 |     await plannerPage.setPlannerQtyAndCommit(page, input, '');
+  719 | 
+  720 |     await page.waitForLoadState('domcontentloaded').catch(() => {});
+  721 | 
+  722 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  723 |     await expect(input).toBeVisible({ timeout: 30000 });
+  724 |     await expect(input).toHaveValue('', { timeout: 20000 });
+  725 | 
+  726 |     const buttonsVisible2 = await plannerPage.areOrderAndDiscardButtonsVisible(page);
+  727 |     if (!buttonsVisible2) {
+  728 |       await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  729 |     }
+  730 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  731 | 
+  732 |     await plannerPage.triggerDeletingQuantitiesModalByOrdering(page);
+  733 |     await plannerPage.cancelDeletingQuantitiesModal(page);
+  734 | 
+  735 |     input = await plannerPage.getPlannerQtyInputByTestId(page, testId);
+  736 |     await expect(input).toBeVisible({ timeout: 30000 });
+  737 |     await expect(input).toHaveValue('', { timeout: 20000 });
+  738 | 
+  739 |     const buttonsVisible3 = await plannerPage.areOrderAndDiscardButtonsVisible(page);
+  740 |     if (!buttonsVisible3) {
+  741 |       await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  742 |     }
+  743 |     await plannerPage.expectOrderAndDiscardButtonsVisible(page);
+  744 | 
+  745 |     await plannerPage.triggerDeletingQuantitiesModalByOrdering(page);
+  746 |     await plannerPage.confirmDeletingQuantitiesModal(page);
+  747 | 
+  748 |     await plannerPage.expectOrderAndDiscardButtonsHidden(page);
+  749 | 
+  750 |     await page.reload();
+  751 |     await page.waitForLoadState('domcontentloaded');
+  752 |     await expect(page.locator(`[data-testid="${testId}"]`)).toBeHidden({ timeout: 30000 });
+  753 |   });
+  754 | });
+  755 | 
+```

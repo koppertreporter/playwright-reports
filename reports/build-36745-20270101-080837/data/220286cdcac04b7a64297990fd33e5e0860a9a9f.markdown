@@ -1,0 +1,349 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: planner.spec.ts >> Planner >> TC:17364 - [Cancellation] Order deleted from Planner when removing qty (empty)
+- Location: playwright/specs/planner.spec.ts:626:7
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: getByRole('button', { name: /^Order$/i })
+Expected: visible
+Timeout: 30000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" with timeout 30000ms
+  - waiting for getByRole('button', { name: /^Order$/i })
+
+```
+
+```yaml
+- text: You're on DEVELOPMENT OR STAGE
+- img
+- menu:
+  - menuitem "Order":
+    - link "Order":
+      - /url: /apps/order
+  - menuitem "Knowledge":
+    - link "Knowledge":
+      - /url: /apps/protect
+  - menuitem "Scout":
+    - link "Scout":
+      - /url: https://www.natutecscout.com/apps/scout
+  - menuitem "Organization":
+    - link "Organization":
+      - /url: /apps/organization
+- text: Plkw P. van Geest Maasland B.V.
+- img "user"
+- text: Playwright DudeGTWervi
+- complementary:
+  - menu:
+    - menuitem "Planner":
+      - img
+      - link "Planner":
+        - /url: /apps/order/planner
+    - menuitem "Order list":
+      - img
+      - link "Order list":
+        - /url: /apps/order/order-list
+  - img "left"
+- main:
+  - heading "Planner" [level=2]
+  - separator
+  - text: Locations Plkw P. van Geest B.V. - Loc. Gerbera
+  - combobox
+  - switch [checked]
+  - text: Order mode
+  - textbox "Search..."
+  - img
+  - text: "Week selection:"
+  - textbox "week 47 - 2026":
+    - /placeholder: Start week
+  - img "calendar"
+  - text: "-"
+  - textbox "week 5 - 2027":
+    - /placeholder: End week
+  - img "calendar"
+  - img
+  - text: Plkw P. van Geest B.V. - Loc. Gerbera week 5 Mon 01-02
+  - img
+  - text: Tue 02-02
+  - img
+  - text: Wed 03-02
+  - img
+  - text: Thu 04-02
+  - img
+  - text: Fri 05-02
+  - img
+  - text: week 4 Mon 25-01
+  - img
+  - text: Tue 26-01 Wed 27-01 Thu 28-01 Fri 29-01 week 3 Mon 18-01
+  - img
+  - text: Tue 19-01 Wed 20-01 Thu 21-01 Fri 22-01 week 2 Mon 11-01
+  - img
+  - text: Tue 12-01
+  - img
+  - text: Wed 13-01
+  - img
+  - text: Thu 14-01
+  - img
+  - text: Fri 15-01
+  - img
+  - text: week 1 Mon 04-01
+  - img
+  - text: Tue 05-01
+  - img
+  - text: Wed 06-01
+  - img
+  - text: Thu 07-01
+  - img
+  - text: Fri 08-01
+  - img
+  - text: week 53 week 52 week 51 week 50 week 49 week 48 week 47
+  - img
+  - text: Addit/2,5l/NL Halyosan/single bag of 2 traps Pherodis Halyomorpha halys (bag with 2 capsules) + Add product
+  - textbox: "5"
+  - spinbutton
+  - textbox: "25"
+  - spinbutton: "2"
+  - spinbutton: "22"
+  - spinbutton: "104"
+  - spinbutton: "84"
+  - textbox: "10"
+  - spinbutton: "2"
+  - spinbutton: "9"
+  - spinbutton: "11"
+  - spinbutton: "9"
+  - spinbutton: "5"
+  - text: "5"
+  - spinbutton: "20"
+  - spinbutton: "14"
+  - spinbutton: "342"
+  - spinbutton: "86"
+  - textbox: "333"
+  - textbox: "5"
+  - spinbutton: "2"
+  - spinbutton: "5"
+  - spinbutton: "7"
+  - textbox: "6"
+  - textbox: "4"
+  - text: — — — — — — — — — — — — — — — — — — — — — All rights reserved. © Koppert 2027
+  - button "Digital Assistant":
+    - img
+    - text: Digital Assistant
+```
+
+# Test source
+
+```ts
+  1933 | 
+  1934 |     if (isModalVisible) {
+  1935 |       const confirmBtn = confirmModal.getByRole('button', { name: /^Confirm$/i }).first();
+  1936 | 
+  1937 |       await expect(confirmBtn).toBeVisible({ timeout: 10000 });
+  1938 | 
+  1939 |       // No force - see the Deleting quantities confirm above.
+  1940 |       await confirmBtn.click();
+  1941 | 
+  1942 |       await expect(confirmModal).toBeHidden({ timeout: 45000 });
+  1943 | 
+  1944 |       await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  1945 |     }
+  1946 | 
+  1947 |     await page.waitForLoadState('domcontentloaded').catch(() => {});
+  1948 |     await page.waitForTimeout(1500);
+  1949 |   },
+  1950 | 
+  1951 |   async closeFirstOrderCongratulationsModalIfVisible(page: Page) {
+  1952 |     const modal = page
+  1953 |       .locator('.ant-modal-content')
+  1954 |       .filter({ has: page.getByText(/^Congratulations!$/i) })
+  1955 |       .first();
+  1956 | 
+  1957 |     const appeared = await modal.isVisible().catch(() => false);
+  1958 |     if (!appeared) return;
+  1959 | 
+  1960 |     // The modal can also go away on its own between the check above and the click (nightly 35954, 14341: it was
+  1961 |     // gone a second later, with no Close button left to find). Gone is what this helper is after, so accept that.
+  1962 |     const closeBtn = modal.getByRole('button', { name: /^Close$/i }).first();
+  1963 |     await expect
+  1964 |       .poll(async () => (await closeBtn.isVisible()) || !(await modal.isVisible()), { timeout: 15000 })
+  1965 |       .toBe(true);
+  1966 |     if (!(await modal.isVisible())) return;
+  1967 |     // Same race once more: the checks below still require the modal to end up hidden.
+  1968 |     await closeBtn.click({ force: true, timeout: 5000 }).catch(() => {});
+  1969 |     await page.waitForTimeout(2000);
+  1970 | 
+  1971 |     const stillVisible = await modal.isVisible().catch(() => false);
+  1972 |     if (!stillVisible) return;
+  1973 | 
+  1974 |     const changesDiscardedModal = page.locator('.ant-modal-content').filter({ hasText: 'Your changes were discarded' });
+  1975 |     const changesDiscardedVisible = await changesDiscardedModal.isVisible().catch(() => false);
+  1976 |     if (changesDiscardedVisible) {
+  1977 |       return;
+  1978 |     }
+  1979 | 
+  1980 |     await expect(modal).toBeHidden({ timeout: 30000 });
+  1981 |   },
+  1982 | 
+  1983 |   async refreshAndWaitForOrderDetails(page: Page) {
+  1984 |     const ordersSel = ordersSelectors(page);
+  1985 |     await page.reload({ waitUntil: 'domcontentloaded' });
+  1986 |     await expect(ordersSel.orderDetailsPageTitle.or(ordersSel.orderDetailsHeading)).toBeVisible({ timeout: 60000 });
+  1987 |   },
+  1988 | 
+  1989 |   async openShippingMethodDropdownAndReadOptions(page: Page): Promise<string[]> {
+  1990 |     const ordersSel = ordersSelectors(page);
+  1991 | 
+  1992 |     await expect(ordersSel.shippingMethodDropdown).toBeVisible({ timeout: 20000 });
+  1993 |     await ordersSel.shippingMethodDropdown.click({ force: true });
+  1994 | 
+  1995 |     await expect(ordersSel.shippingMethodOptionContents.first()).toBeVisible({ timeout: 15000 });
+  1996 | 
+  1997 |     const texts = (await ordersSel.shippingMethodOptionContents.allTextContents())
+  1998 |       .map((t) => (t || '').replace(/\s+/g, ' ').trim())
+  1999 |       .filter(Boolean);
+  2000 | 
+  2001 |     await page.keyboard.press('Escape').catch(() => {});
+  2002 |     return texts;
+  2003 |   },
+  2004 | 
+  2005 |   async getAnyFilledPlannerQtyInput(page: Page): Promise<{ input: any; originalValue: string }> {
+  2006 |     const inputs = page.locator(
+  2007 |       'input[inputmode="numeric"], input[type="number"], input[type="text"][inputmode="numeric"]',
+  2008 |     );
+  2009 |     await expect(inputs.first()).toBeVisible({ timeout: 30000 });
+  2010 | 
+  2011 |     const idx = await inputs.evaluateAll((els) => {
+  2012 |       const i = els.findIndex((el) => {
+  2013 |         const inp = el as HTMLInputElement;
+  2014 |         const disabled = inp.disabled || inp.getAttribute('disabled') !== null;
+  2015 |         if (disabled) return false;
+  2016 |         const v = (inp.value ?? inp.getAttribute('value') ?? '').trim();
+  2017 |         return v.length > 0;
+  2018 |       });
+  2019 |       return i >= 0 ? i : 0;
+  2020 |     });
+  2021 | 
+  2022 |     const input = inputs.nth(idx);
+  2023 |     const originalValue = (await input.inputValue().catch(() => '')) || '';
+  2024 |     return { input, originalValue };
+  2025 |   },
+  2026 | 
+  2027 |   async expectOrderAndDiscardButtonsVisible(page: Page) {
+  2028 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2029 |     const discardBtn = page
+  2030 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2031 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2032 | 
+> 2033 |     await expect(orderBtn).toBeVisible({ timeout: 30000 });
+       |                            ^ Error: expect(locator).toBeVisible() failed
+  2034 |     await expect(discardBtn).toBeVisible({ timeout: 15000 });
+  2035 |   },
+  2036 | 
+  2037 |   async areOrderAndDiscardButtonsVisible(page: Page): Promise<boolean> {
+  2038 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2039 |     const discardBtn = page
+  2040 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2041 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2042 | 
+  2043 |     const orderVisible = await orderBtn.isVisible().catch(() => false);
+  2044 |     const discardVisible = await discardBtn.isVisible().catch(() => false);
+  2045 | 
+  2046 |     return orderVisible && discardVisible;
+  2047 |   },
+  2048 | 
+  2049 |   async expectOrderAndDiscardButtonsHidden(page: Page) {
+  2050 |     const orderBtn = page.getByRole('button', { name: /^Order$/i });
+  2051 |     const discardBtn = page
+  2052 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2053 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2054 | 
+  2055 |     await expect(orderBtn).toBeHidden({ timeout: 45000 });
+  2056 |     await expect(discardBtn).toBeHidden({ timeout: 45000 });
+  2057 |   },
+  2058 | 
+  2059 |   async discardChangesViaLeaveGuard(page: Page) {
+  2060 |     const discardBtn = page
+  2061 |       .getByRole('button', { name: /^Discard changes?$/i })
+  2062 |       .or(page.getByRole('button', { name: /^Discard$/i }));
+  2063 | 
+  2064 |     await discardBtn.click({ force: true });
+  2065 | 
+  2066 |     const leaveGuard = page.locator('[role="dialog"]').filter({ hasText: /Are you sure\?/i });
+  2067 |     const discard = leaveGuard.getByRole('button', { name: /^Discard$/i }).first();
+  2068 | 
+  2069 |     await expect(leaveGuard).toBeVisible({ timeout: 15000 });
+  2070 |     await expect(discard).toBeVisible({ timeout: 15000 });
+  2071 |     await discard.click();
+  2072 |     await expect(leaveGuard).toBeHidden({ timeout: 30000 });
+  2073 | 
+  2074 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  2075 |   },
+  2076 | 
+  2077 |   async triggerDeletingQuantitiesModalByOrdering(page: Page) {
+  2078 |     await this.clickOrderButton(page);
+  2079 | 
+  2080 |     const modal = page
+  2081 |       .locator('[role="dialog"]:visible, .ant-modal:visible')
+  2082 |       .filter({ hasText: /Deleting quantities/i })
+  2083 |       .first();
+  2084 |     await expect(modal).toBeVisible({ timeout: 15000 });
+  2085 |   },
+  2086 | 
+  2087 |   async cancelDeletingQuantitiesModal(page: Page) {
+  2088 |     const modal = page
+  2089 |       .locator('[role="dialog"]:visible, .ant-modal:visible')
+  2090 |       .filter({ hasText: /Deleting quantities/i })
+  2091 |       .first();
+  2092 |     const cancel = modal.getByRole('button', { name: /^Cancel$/i }).first();
+  2093 |     const closeIcon = modal
+  2094 |       .locator('button.ant-btn-circle, button[aria-label="Close"], button')
+  2095 |       .filter({ has: page.locator('svg') })
+  2096 |       .first();
+  2097 | 
+  2098 |     if (await cancel.isVisible().catch(() => false)) {
+  2099 |       await cancel.click();
+  2100 |     } else if (await closeIcon.isVisible().catch(() => false)) {
+  2101 |       await closeIcon.click();
+  2102 |     } else {
+  2103 |       await page.keyboard.press('Escape').catch(() => {});
+  2104 |     }
+  2105 | 
+  2106 |     await expect(modal).toBeHidden({ timeout: 30000 });
+  2107 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  2108 |   },
+  2109 | 
+  2110 |   async confirmDeletingQuantitiesModal(page: Page) {
+  2111 |     const modal = page
+  2112 |       .locator('[role="dialog"]:visible, .ant-modal:visible')
+  2113 |       .filter({ hasText: /Deleting quantities/i })
+  2114 |       .first();
+  2115 |     const confirm = modal.getByRole('button', { name: /^Confirm$/i }).first();
+  2116 |     await expect(confirm).toBeVisible({ timeout: 15000 });
+  2117 |     await confirm.click();
+  2118 |     await expect(modal).toBeHidden({ timeout: 30000 });
+  2119 |     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  2120 |   },
+  2121 | 
+  2122 |   async resolveLeaveGuardIfVisible(page: Page, action: 'discard' | 'cancel' = 'discard') {
+  2123 |     const planner = plannerSelectors(page);
+  2124 | 
+  2125 |     const visible = await planner.leaveGuardModal.isVisible().catch(() => false);
+  2126 |     if (!visible) return;
+  2127 | 
+  2128 |     if (action === 'discard') {
+  2129 |       await expect(planner.leaveGuardDiscardButton).toBeVisible({ timeout: 15000 });
+  2130 |       await planner.leaveGuardDiscardButton.click({ force: true });
+  2131 |     } else {
+  2132 |       await expect(planner.leaveGuardCancelButton).toBeVisible({ timeout: 15000 });
+  2133 |       await planner.leaveGuardCancelButton.click({ force: true });
+```
